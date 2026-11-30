@@ -280,3 +280,18 @@ ForEach ($user in $users) {
 > [!NOTE]
 > 有一个名为 \$users 的数组，其中包含 Active Directory 域服务 (AD DS) 用户对象。 ForEach 构造会针对每个对象处理位于\{\}中的 Windows PowerShell 命令一次。 处理命令时，\$user 是包含数组中每个项的变量。 在第一次迭代中，\$user 包含 \$users[0]，在第二次迭代中，\$user 包含 \$users[1]。 这会一直持续到数组中的所有项都已处理一次。
 
+> [!IMPORTANT]
+> `ForEach` 仅支持数组变量的循环，不能用于管道。
+
+### ForEach-Object
+`ForEach-Object`支持引用管道对象对其进行循环，并且使用参数 `-Parallel ` 允许管道同时处理多个对象，这可以提供比标准 ForEach 循环更好的性能。
+
+```Powershell
+$users | ForEach-Object -Parallel { Set-ADUser $_ -Department "Marketing" }
+```
+
+> [!NOTE]
+> 在 `-Parallel` 脚本块中，使用 `$_` 来引用当前管道对象，这与普通 `ForEach-Object` 块中的用法相同。 这不同于语句 ForEach ，在该语句中自行命名迭代变量。 如果需要访问在并行块外部定义的变量，请使用范围修饰符为其添加前缀 Using: ，例如 $Using:department。
+
+> [!TIP]
+> 默认情况下， `-Parallel` 参数一次处理五个项。 可以使用参数 `-ThrottleLimit` 增加或减少此限制  。
