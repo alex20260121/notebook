@@ -243,3 +243,30 @@ Get-Service | Sort-Object –Property Name | Select-Object –Last 10
 ```Powershell
 Get-Process | Sort-Object –Property CPU –Descending | Select-Object –First 5 –Skip 1
 ```
+
+## PowerShell 脚本
+`PowerShell` 脚本的目的是完成图形工具无法完成的任务，简化管理而不是运行单个命令，也可以使用脚本完成重复性标准化的工作任务。`Windows PowerShell` 脚本保存时使用用 `.ps1` 为文件扩展名。
+
+## PowerShell 脚本构造
+PowerShell脚本构造 是指用 PowerShell 语言编写、组织和结构化脚本的过程。
+
+### 基础构成
+- Cmdlet —— 动词-名词命名的内置命令（如 Get-Process, Set-Item）
+- 管道 (|) —— 对象流式传递，而非文本
+- 变量 ($var) 、数组、哈希表
+- 控制流 —— if/else, switch, foreach, while, do/until
+- 函数 —— function Name { param() ... }，支持高级参数绑定
+- 模块 —— .psm1 + .psd1，实现复用与作用域隔离
+
+### 进阶构造模式
+|模式|用途|
+|----|----|
+|参数块 (param())|	声明式参数、类型、验证、默认值、动态参数|
+|Begin/Process/End|	流式处理管道输入的标准三段式|
+|错误处理|	try/catch/finally, $ErrorActionPreference, trap|
+|作用域|	global:, script:, private:, using:（远程/作业）|
+|类/枚举|	PowerShell 5+ 支持 class, enum, 继承、静态成员|
+|DSC/配置|	声明式期望状态配置|
+
+### ForEach 循环
+这个类似所有编程语言中的`for`循环了，
