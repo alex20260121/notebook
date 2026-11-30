@@ -269,4 +269,13 @@ PowerShell脚本构造 是指用 PowerShell 语言编写、组织和结构化脚
 |DSC/配置|	声明式期望状态配置|
 
 ### ForEach 循环
-这个类似所有编程语言中的`for`循环了，
+`Powershell` 脚本语法中的 `ForEach` 循环概念和所有编程语言中的 `for` 循环大致相同，遍历数组变量中的每个元素，直到最后一个结束。f\
+
+```Powershell
+ForEach ($user in $users) {
+     Set-ADUser $user -Department "Marketing"
+}
+```
+
+> [!NOTE]
+> 有一个名为 $users 的数组，其中包含 Active Directory 域服务 (AD DS) 用户对象。 ForEach 构造会针对每个对象处理位于大括号中的 Windows PowerShell 命令一次。 处理命令时，$user 是包含数组中每个项的变量。 在第一次迭代中，$user 包含 $users[0]，在第二次迭代中，$user 包含 $users[1]。 这会一直持续到数组中的所有项都已处理一次。
