@@ -508,3 +508,63 @@ $logFile.Length
 
 > [!TIP]
 > 如果需要从 `DateTime` 变量中减去时间，请使用其中一种方法添加以负数作为参数的时间。 示例为 `$date.AddDays(-60)`。
+
+### 数组
+数组是一种数据结构，可以存储多个同类型或不同类型的元素，也可以将一个数组作为值传给一个变量。
+
+**定义数组:**
+
+- 提供多个值来创建数组:
+```Powershell
+$computers = "LON-DC1","LON-SRV1","LON-SRV2"
+$numbers = 228,43,102
+```
+
+- 使用命令的输出创建数组:
+```Powershell
+$users = Get-ADUser -Filter *
+$files = Get-ChildItem C: 
+```
+
+- 运算符生成整数的顺序数组:
+```Powershell
+$numbers = 1..10
+```
+
+- 创建空数组:
+```Powershell
+$newUsers = @()
+```
+
+- 向变量添加单个值时强制创建数组:
+```Powershell
+[array]$computers="LON-DC1"
+```
+
+### 脚本中使用数组列表
+在脚本中使用数组中的数据，可以访问数组列表中的所有元素，也可以单独访问。
+- 直接引用变量名可以访问数组中所有元素；
+- 按索引号可以单独访问数据中的单个元素，数据中的索引号第一个开始为**0**
+
+```Powershell
+$User[0]
+```
+- 向数组中追加新元素:
+```Powershell
+$users = $users + $user1
+```
+或
+```Powershell
+$users += $user1
+```
+
+- 查看数组内每个对象的方法和属性：
+```Powershell
+$files | Get-Member
+```
+
+- 只查看数组对象本身的方法和属性：
+```Powershell
+Get-Member -InputObject $files
+```
+
