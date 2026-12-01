@@ -453,3 +453,58 @@ Set-Variable -Name num1 -Value 5
 ```Powershell
 $date.GetType()
 ```
+
+### 操作字符串变量和方法
+PowerShell 是建立在 .NET 平台之上的，它的核心设计理念是“一切皆对象”。既然是对象就继承了自带的属性和方法。
+
+字符串变量只有一个属性，即“Length”。 查看字符串变量的长度时，它会返回字符串中的字符数。
+```Powershell
+$logFile.Length
+```
+
+以下列出一些字符串变量的方法：
+|方法|描述|
+|----|----|
+|`Contains(string value)`|确定变量是否包含特定字符串。 结果为 `$true 或 $false`。|
+|`Insert(int startindex,string value)`|	在指定的字符编号处插入文本字符串。|
+|`Remove(int startindex,int count)`|	从字符串中删除指定数量的字符（从指定的字符编号开始）。 如果未指定计数，字符串会在指定的字符编号处被截断。|
+|`Replace(string value,string value)`|	用第二个字符串替换第一个字符串的所有实例。|
+|`Split(char separator)`|	在字符指定的点处将单个字符串拆分为多个字符串。|
+|`ToLower()`|	将字符串转换为小写。|
+|`ToUpper()`|	将字符串转换为大写。|
+
+### 操作日期变量和方法
+创建的许多脚本都需要引用当前日期或之前的时间点。 例如，若要确保唯一性，可能需要根据当前日期创建日志文件名。 此外，可能会在 AD DS 中搜索很长时间都未登录的用户。 可以使用 `DateTime` 变量来完成这些任务。
+
+- **DateTime 属性：**
+`DateTime` 变量包含日期和时间。 可以使用 `DateTime` 变量属性访问日期或时间的特定部分。 下表列出了 `DateTime` 变量的一些可用属性。
+
+|属性|描述|
+|----|----|
+|`Year`|	获取年份（如 2026）|
+|`Month`|	获取月份（1-12）|
+|`Day`|获取当月第几天（1-31）|
+|`Hour`|获取小时（0-23）|
+|`Minute`|获取分钟（0-59）|
+|`Second`|获取秒数（0-59）|
+|`DayOfWeek`|星期几（如 Tuesday）|
+|`DayOfYear`|今年已经过了多少天|
+|`Date`|只取日期部分（时间归零）|
+|`TimeOfDay`|	只取今天经过的时间段|
+
+- **DateTime 常用方法（Methods）:**
+
+|方法|描述|
+|----|----|
+|`AddDays(double value)`|添加指定天数。|
+|`AddHours(double value)`|添加指定小时数。|
+|`AddMinutes(double value)`|添加指定分钟数。|
+|`AddMonths(int months)`|添加指定月数。|
+|`AddYears(int value)`|添加指定年份。|
+|`ToLongDateString()`|以字符串形式返回长格式的日期。|
+|`ToShortDateString()`|以字符串形式返回短格式的日期。|
+|`ToLongTimeString()`|以字符串形式返回长格式的时间。|
+|`ToShortTimeString()`|以字符串形式返回短格式的时间。|
+
+> [!TIP]
+> 如果需要从 `DateTime` 变量中减去时间，请使用其中一种方法添加以负数作为参数的时间。 示例为 `$date.AddDays(-60)`。
