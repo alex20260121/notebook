@@ -422,4 +422,6 @@ Write-Host "The location of the log file is $logFile"
 ```
 > [!WARNING]
 > 使用 `Write-Host` 显示变量值需要放在双引号 ("")内，如果放在单引号('')内则直接显示原始内容。
+>
 > Write-Host 将输出直接发送到控制台并绕过 PowerShell 管道。 无法将Write-Host写入的输出捕获到变量中，也不能通过管道传输到另一个命令。 对于与管道兼容的输出，请使用Write-Output，或者只输入变量名称在单独的一行。
+
