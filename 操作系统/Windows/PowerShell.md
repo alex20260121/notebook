@@ -400,3 +400,26 @@ ForEach ($user in $users) {
 }
 ```
 
+### 变量
+`Windows PowerShell` 的变量符号用`$`表示，如存储用户帐户的变量可以是 `$user`，存储日志文件名称的变量可以是 `$logFileName`。
+- 并且变量名不区分大小写。
+- 变量名的书写规范使用驼峰命名`($logFileName)`和下划线分隔`(log_file_name)`都有效。
+- 如果你想在变量名中使用空格或其他特殊字符，需要用花括号 {} 把变量名括起来（例如 ${Server Path}）。
+
+> [!TIP]
+> `$`不是变量的一部份，它的作用是`PowerShell`要访问变量的值，不是操作变量名本身。
+
+操作变量值时，可以使用标准的数学运算符,例如等号 (=)、加号 (+) 和减号 (–)。
+- 变量赋值使用 **`=`**。
+- 可以使用命令`(cmdlet)`结果作为变量的值。
+> [!NOTE]
+> 如果命令返回多个结果，则变量会成为包含多个值的数组。
+
+可以通过输入变量名，然后按 Enter 键来显示变量的值。 还可以使用 `Write-Host` 显示变量值。
+```Powershell
+$user
+Write-Host "The location of the log file is $logFile"
+```
+> [!WARNING]
+> 使用 `Write-Host` 显示变量值需要放在双引号 ("")内，如果放在单引号('')内则直接显示原始内容。
+> Write-Host 将输出直接发送到控制台并绕过 PowerShell 管道。 无法将Write-Host写入的输出捕获到变量中，也不能通过管道传输到另一个命令。 对于与管道兼容的输出，请使用Write-Output，或者只输入变量名称在单独的一行。
