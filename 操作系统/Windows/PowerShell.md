@@ -338,3 +338,65 @@ Switch -Wildcard ($ip) {
 > 在 If / ElseIf 语句里，只要匹配成功了第一个条件，后面的条件就不再看了（只会执行一个代码块），但在 PowerShell 的 Switch 里，即使匹配中了一个条件，默认还是会继续往下检查剩下的条件！
 > 如上示例: 假设IP是10.1.0.5，它先匹配了 "10.\*" 👉 输出 “这台电脑在内网”；它不会停下来，继续往下比对，发现也匹配 "10.1.\*" 👉 又输出 “这台电脑在伦敦”；所以最终两条都会输出！
 > 如果放进 Switch ($ip) 里的不是单个值，而是一个包含多个值的数组（例如 $ip = @("10.1.0.5", "192.168.1.1")），Switch 会自动像循环一样，把数组里的每个元素拿出来依次走一遍上面的判断逻辑。
+
+### For 循环
+`For` 循环和 `ForEach` 循环它俩都是用来做重复的事，但还是有区别的。
+- ForEach（遍历已知对象）：当你手里已经有一堆东西（比如一个包含 50 个用户的数组），你想把里面的每一个元素都拿出来处理一遍，就用 ForEach；
+- For（按次数重复）：当你手里没有现成列表，只是想把某个动作精确地重复执行 N 次（例如：在测试环境里批量创建 10 个测试账号），就用 For；
+```Powershell
+For ($i=1; $i -le 10; $i++) {
+    Write-Host "Creating User $i"
+}
+```
+> [!NOTE]
+> 如上示例：\$i初始值为1；当\$i小于等于10时，执行代码块，代码块执行完之后\$++自加1。
+
+### Do..While
+`Do..While`：先做一次，只要条件成立就继续:
+
+```Powershell
+Do {
+    Write-Host "Script block to process"
+} While ($answer -eq "go")
+```
+
+### Do..Until
+`Do..Until`：先做一次，直到条件成立才停止:
+
+```Powershell
+Do {
+    Write-Host "Script block to process"
+} Until ($answer -eq "stop")
+```
+
+### While
+While：先检查条件，成立才干活:
+
+```Powershell
+While ($answer -eq "go") {
+    Write-Host "Script block to process"
+}
+```
+
+### Break 和 Continue
+`Break` 和 `Continue`是用来“中途改变循环节奏”的两个循环流程控制语句。
+- “**Continue** 可结束当前循环迭代的进程”👉 这里的“进程”跟系统进程没关系，意思是：“立刻跳过本轮循环剩下的代码，直接开始下一轮（下一个元素）”。
+- "**Break**" 彻底结束整个循环。
+
+1. Continue 示例：遇到特例就跳过:
+```Powershell
+ForEach ($user in $users) {
+   If ($user.Name -eq "Administrator") {Continue}
+   Write-Host "Modify user object"
+}
+```
+
+2. Break 示例：达到上限就彻底结束:
+```Powershell
+ForEach ($user in $users) {
+   $number++
+   Write-Host "Modify User object $number"
+   If ($number -ge $max) {Break}
+}
+```
+
