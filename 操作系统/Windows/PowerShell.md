@@ -541,10 +541,10 @@ $newUsers = @()
 [array]$computers="LON-DC1"
 ```
 
-### 脚本中使用数组列表
-在脚本中使用数组中的数据，可以访问数组列表中的所有元素，也可以单独访问。
+### 脚本中使用数组
+在脚本中使用数组中的数据，可以访问数组中的所有元素，也可以单独访问。
 - 直接引用变量名可以访问数组中所有元素；
-- 按索引号可以单独访问数据中的单个元素，数据中的索引号第一个开始为**0**
+- 按索引号可以单独访问数组中的单个元素，数据中的索引号第一个开始为**0**
 
 ```Powershell
 $User[0]
@@ -568,3 +568,32 @@ $files | Get-Member
 Get-Member -InputObject $files
 ```
 
+#### 数组列表
+已经有“数组”了，为什么还要“数组列表（ArrayList）”？普通数组（比如 $users = "Tom", "Jerry"），在底层有一个死穴：长度是固定的（Fixed Size）。
+- 如果你试着对普通数组直接调用 $users.Add("Spike") 或 $users.Remove("Tom")，PowerShell 会直接报错：“集合的大小是固定的”。
+- 那平时为什么能写 $users += "Spike" 呢？其实 PowerShell 在背后做了一件很笨的事：它把原来的旧数组销毁，在内存里重新申请一个大一号的新数组，把旧数据全搬过去，再把新元素放进去。如果数据有几千条，脚本就会卡死，而且普通数组依然没法直接用方法删除元素。
+
+数组列表（ArrayList）就是为了解决这个问题而生的：它的大小是动态可变的，你可以随时往里塞东西、随时删东西，不用重建整个数组。
+
+- 赋值创建数组列表:
+```Powershell
+[System.Collections.ArrayList]$computers = "LON-DC1","LON-SVR1","LON-CL1"
+```
+- 创建空且已准备好添加项的数组列表:
+```Powershell
+$computers=New-Object System.Collections.ArrayList
+```
+- 使用数组列表时，可以使用方法来添加和删除项:
+```Powershell
+[void]$computers.Add("LON-SRV2")
+$computers.Remove("LON-CL1")
+```
+> [!TIP]
+> `.Add()` 方法在把数据塞进去之后，会顺手给你返回这个新元素排在第几位（索引号）。这在写脚本时是个大麻烦：如果你不把这个数字处理掉，它就会混在你的脚本输出里。使用[void]取消返回值。
+>
+> 从数组列表中删除项时，如果有多个匹配项，PowerShell 将仅删除第一个实例。
+
+- 根据索引号从数组列表中删除项:
+```Powershell
+$computers.RemoveAt(1)
+```
