@@ -425,3 +425,31 @@ Write-Host "The location of the log file is $logFile"
 >
 > Write-Host 将输出直接发送到控制台并绕过 PowerShell 管道。 无法将Write-Host写入的输出捕获到变量中，也不能通过管道传输到另一个命令。 对于与管道兼容的输出，请使用Write-Output，或者只输入变量名称在单独的一行。
 
+删除变量的值可以将该变量的值等于`$null`,变量 `$null` 由 `PowerShell` 自动定义为无内容。也可以使用 `Clear-Variable` 清除变量。
+
+使用 cmdlet 设置变量 `Set-Variable` 的值。 使用此 cmdlet 时，在引用名称时不包括 `$` 符号，如以下示例所示：
+```Powershell
+Set-Variable -Name num1 -Value 5
+```
+
+**分配变量的类型：**
+绝大多数情况下，`PowerShell` 会在赋值期间自动确定变量的类型。 变量类型的自动赋值在大多数时候都运行良好。 但是，在某些情况下，数据类型会不明确，最好显式设置变量类型。
+*PowerShell 中使用的常见变量类型:*
+|类型|英文|描述|示例|
+|----|----|----|----|
+|字符串|`String`|存储文本内容（可包含特殊字符）|`"This is a string."`|
+|32位整数|`Int`|存储不带小数点的整数|`228`|
+|双精度浮点数|`Double`|存储可包含小数点的 64 位浮点数|`128.45`|
+|日期时间|`DateTime`|存储同时包含日期和时间的日期对象|`January 5, 2018 10:00 AM`|
+|布尔值|`Bool`|只能存储 `$true`（真）或 `$false`（假）|`$true` / `$false`|
+
+
+- 设置变量类型：
+```Powershell
+[Int]$num2 = "5"
+[DateTime]$date = "January 5, 2022 10:00AM"
+```
+- 查看变量类型：
+```Powershell
+$date.GetType()
+```
