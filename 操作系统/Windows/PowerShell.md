@@ -295,3 +295,46 @@ $users | ForEach-Object -Parallel { Set-ADUser $_ -Department "Marketing" }
 
 > [!TIP]
 > 默认情况下， `-Parallel` 参数一次处理五个项。 可以使用参数 `-ThrottleLimit` 增加或减少此限制  。
+
+### If 语句
+和大多数的脚本或编程语言一样，用`if`来作为条件判断。
+```Powershell
+If ($freeSpace -le 5GB) {
+   Write-Host "Free disk space is less than 5 GB"
+} ElseIf ($freeSpace -le 10GB) {
+   Write-Host "Free disk space is less than 10 GB"
+} Else {
+   Write-Host "Free disk space is more than 10 GB"
+}
+```
+
+### Switch 语句
+Switch 构造类似于具有多个 ElseIf 部分的 If 构造。Switch 设计多个值匹配变量或任意元素，匹配则执行该值的代码块。如果没有匹配则设计一个 `Default` 来兜底。
+```Powershell
+Switch ($choice) {
+   1 { Write-Host "You selected menu item 1" }
+   2 { Write-Host "You selected menu item 2" }
+   3 { Write-Host "You selected menu item 3" }
+   Default { Write-Host "You did not select a valid option" }
+}
+```
+
+进阶用法：模糊匹配（通配符与正则），Switch 不只能做“一模一样”的精确相等判断，还能加上参数来做模式匹配。
+
+- `-Wildcard` 参数：支持通配符（比如 * 代表任意字符），语法和 PowerShell 里的 `-like` 运算符一样。
+- `-Regex` 参数：支持用正则表达式进行更复杂的匹配。
+
+判断 IP 网段的示例:
+```Powershell
+Switch -Wildcard ($ip) {
+    "10.*"   { Write-Host "This computer is on the internal network" }
+    "10.1.*" { Write-Host "This computer is in London" }
+    "10.2.*" { Write-Host "This computer is in Vancouver" }
+    Default  { Write-Host "This computer is not on the internal network" }
+}
+```
+
+> [!NOTE]
+> 在 If / ElseIf 语句里，只要匹配成功了第一个条件，后面的条件就不再看了（只会执行一个代码块），但在 PowerShell 的 Switch 里，即使匹配中了一个条件，默认还是会继续往下检查剩下的条件！
+> 如上示例: 假设IP是10.1.0.5，它先匹配了 "10.\*" 👉 输出 “这台电脑在内网”；它不会停下来，继续往下比对，发现也匹配 "10.1.\*" 👉 又输出 “这台电脑在伦敦”；所以最终两条都会输出！
+> 如果放进 Switch ($ip) 里的不是单个值，而是一个包含多个值的数组（例如 $ip = @("10.1.0.5", "192.168.1.1")），Switch 会自动像循环一样，把数组里的每个元素拿出来依次走一遍上面的判断逻辑。
