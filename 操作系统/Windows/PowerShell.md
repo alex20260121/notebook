@@ -656,3 +656,37 @@ $answer = Read-Host
 > `Read-Host` 接受用户输入限制为 Windows PowerShell 5.1 中的 8190 个字符。
 
 可以使用-AsSecureString参数来屏蔽用户在提示符下输入的内容。
+
+
+### 脚本中使用管理员权限
+如里在非管理员账号下，执行需要管理员账号的脚本，需要用到 `Get-Credential` 。
+```Powershell
+$cred = Get-Credential
+Set-ADUser -Identity $user -Department "Marketing" -Credential $cred
+```
+在弹出的窗口输入管理员账户和密码就可以把它传给`$cred`变量。另外还保以使用：
+- `-Message`: 弹窗提示信息。
+- `-UserName`: 提定要操作的管理员账号。
+
+#### Export-Clixml
+可以将凭据存储到文件以供以后重复使用，而不会提示输入凭据。对于凭据对象，Export-Clixml 在将凭据对象存储到 XML 文件之前对其进行加密。
+```Powershell
+$cred | Export-Clixml C:\cred.xml
+```
+> [!NOTE]
+> Export-Clixml 使用的加密特定于用户且特定于计算机。无法共享，只能在存储于它的本地计算机上使用。
+
+#### SecretManagement
+为了解决 `Export-Clixml` 无法跨用户、跨主机共享的痛点，文档介绍了微软推出的 `Microsoft.PowerShell.SecretManagement` 模块，它充当一个“统一中间层”，让你的 PowerShell 脚本可以用统一的命令去读写不同后台保管库（Vault）里的凭据，适合团队协作或跨机器场景。
+**保管库:**
+- 本地/第三方工具：KeePass、LastPass、CredMan（Windows 凭据管理器）
+- 云端密钥库：Azure Key Vault
+
+- 安装模块：
+```Powershell
+Install-Module Microsoft.PowerShell.SecretManagement
+```
+
+- 与 SecretStore 的区别:
+  微软还配套提供了本地保管库模块 SecretStore，用来在本地创建机密仓库；`SecretStore` 和 `Export-Clixml` 一样，数据绑定在本地计算机和当前用户上下文中，同样不适合跨机器共享。
+
