@@ -597,3 +597,62 @@ $computers.Remove("LON-CL1")
 ```Powershell
 $computers.RemoveAt(1)
 ```
+### 哈希表
+`Windows Powershell` 哈希表概念类似于 `Python` 编程语言中的字典了，一个哈希表里的项由`Key`和`value`组成。
+
+- 创建哈希表：
+```Powershell
+$servers = @{"LON-DC1" = "192.168.0.10"; "LON-SRV1" = "192.168.0.11"}
+```
+> [!NOTE]
+> 如果哈希表之间的项在同一行必须要以 `;` 隔开，如果不在同一行不需要使用 `;` 隔开。
+
+- 创建有序哈希表：
+```Powershell
+$servers = [ordered]@{"LON-DC1" = "192.168.0.10"; "LON-SRV1" = "192.168.0.11"}
+```
+
+- 访问哈希表：
+```Powershell
+$servers.'LON-DC1'
+# 或
+$servers['LON-DC1']
+```
+
+- 添加或删除哈希表中的项:
+```Powershell
+$servers.Add("LON-SRV2","172.16.0.12")
+$servers.Remove("LON-DC1")
+```
+
+- 还可以使用数组表示法添加或更新值：
+```Powershell
+$servers["LON-SRV3"] = "172.16.0.13"
+```
+> [!NOTE]
+> 使用 `Add()` 更新己存在的 `Key` 会引发错误，数组表示法会不提示直接更新，在不确定哈希表的`Key`是否存在时很有用。
+
+
+- 还可以更新键的值：
+```Powershell
+$servers."LON-SRV2"="172.16.0.100"
+```
+
+### 捕获用户输入
+使用 `Read-Host` cmdlet 获取用户的输入。 提示可以在脚本的开头或脚本已处理某些数据之后显示。
+
+`Read-Host` cmdlet 的语法:
+```Powershell
+# 捕获用户输入的文本后，将存储在 $answer 变量中
+$answer = Read-Host "How many days"
+```
+
+- 禁止在 `Read-Host` 显示的文本后追加 `:` 号：
+```Powershell
+Write-Host "How many days? " -NoNewline
+$answer = Read-Host
+```
+> [!WARNING]
+> `Read-Host` 接受用户输入限制为 Windows PowerShell 5.1 中的 8190 个字符。
+
+可以使用-AsSecureString参数来屏蔽用户在提示符下输入的内容。
