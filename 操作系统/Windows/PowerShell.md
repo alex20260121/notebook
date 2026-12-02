@@ -688,5 +688,6 @@ Install-Module Microsoft.PowerShell.SecretManagement
 ```
 
 - 与 SecretStore 的区别:
+  
   微软还配套提供了本地保管库模块 SecretStore，用来在本地创建机密仓库；`SecretStore` 和 `Export-Clixml` 一样，数据绑定在本地计算机和当前用户上下文中，同样不适合跨机器共享。
 
