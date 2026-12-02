@@ -691,3 +691,15 @@ Install-Module Microsoft.PowerShell.SecretManagement
   
   微软还配套提供了本地保管库模块 SecretStore，用来在本地创建机密仓库；`SecretStore` 和 `Export-Clixml` 一样，数据绑定在本地计算机和当前用户上下文中，同样不适合跨机器共享。
 
+#### Out-GridView
+`Out-GridView` 的本职工作是把命令行输出的数据放到一个独立的图形化表格窗口中展示（自带排序和搜索过滤功能）但只要加上特定参数，窗口右下角就会出现 “确定 / 取消” 按钮，变成一个菜单选择界面。
+```Powershell
+$selection = $users | Out-GridView -PassThru
+```
+- 运行流程：
+  1. 把 `$users`（比如一组 AD 用户账号对象）通过管道传给 `Out-GridView`。
+  2. 屏幕弹出表格窗口，用户在里面点击选择一行或多行（按住 `Ctrl` 或 `Shift` 可多选），然后点击 “确定”。
+  3. 选中的对象会被存进 `$selection` 变量（也可以直接用管道传给下一条命令），从而作为脚本的输入继续处理。
+
+- 控制可选数量：`-PassThru` 与 `-OutputMode`:  
+  默认情况下，-PassThru 允许用户选多行。
