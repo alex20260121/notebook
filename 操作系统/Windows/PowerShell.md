@@ -747,3 +747,47 @@ $selection = $users | Out-GridView -PassThru
  ```  
  - 调用时带了该参数：`.\MyScript.ps1 -Quiet`，此时 `$Quiet` 自动被设为 `$true`，上面的 `if (-not $Quiet)` 为假，屏幕提示被屏蔽。
  - 调用时没带该参数：`.\MyScript.ps1`，此时 `$Quiet` 自动被设为 `$false`，上面的 `if (-not $Quiet)` 为真，屏幕正常输出状态信息。
+
+- 默认值：`Param()`块中可以定义默认参数，仅当用户未提供参数值时，才会使用默认值。
+```Powershell
+Param(
+   [string]$ComputerName = "LON-DC1"
+)
+```
+
+- 接受用户输入：
+```Powershell
+Param(
+   [int]$EventID = Read-Host "Enter event ID"
+)
+```
+
+### 导入不同格式的数据
+`Powershell cmdlet` 和大多数其它程序一样，可以导入外部数据源以不同的格式如`CSV`，`JSON`,`XML`等。
+
+#### Get-Content
+Get-Content 可以从文本文件中检索数据。
+
+- 语法：
+```Powershell
+$computers = Get-Content C:\Scripts\computers.txt
+```
+
+- `-Include` 包含匹配文件和 `-Exclude`排除匹配文件：
+```Powershell
+Get-Content -Path "C:\Scripts\*" -Include "*.txt","*.log"
+```
+
+- 使用 `-TotalCount` 参数指定应从文件开头检索多少行 和 `-Tail` 参数参数指定从文件末尾检索多少行。
+```Powershell
+Get-Content C:\Scripts\computers.txt -TotalCount 10
+```
+
+#### Import-Csv
+导入外部`CSV`数据源，除第一行外，文件的每一行都是数组中的一个项。
+
+- 语法：
+```Powershell
+$users = Import-Csv C:\Scripts\Users.csv
+```
+
