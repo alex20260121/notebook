@@ -691,7 +691,7 @@ Install-Module Microsoft.PowerShell.SecretManagement
   
   微软还配套提供了本地保管库模块 SecretStore，用来在本地创建机密仓库；`SecretStore` 和 `Export-Clixml` 一样，数据绑定在本地计算机和当前用户上下文中，同样不适合跨机器共享。
 
-#### Out-GridView
+### Out-GridView
 `Out-GridView` 的本职工作是把命令行输出的数据放到一个独立的图形化表格窗口中展示（自带排序和搜索过滤功能）但只要加上特定参数，窗口右下角就会出现 “确定 / 取消” 按钮，变成一个菜单选择界面。
 ```Powershell
 $selection = $users | Out-GridView -PassThru
@@ -702,4 +702,48 @@ $selection = $users | Out-GridView -PassThru
   3. 选中的对象会被存进 `$selection` 变量（也可以直接用管道传给下一条命令），从而作为脚本的输入继续处理。
 
 - 控制可选数量：`-PassThru` 与 `-OutputMode`:  
-  默认情况下，-PassThru 允许用户选多行。
+  默认情况下，-PassThru 允许用户选多行。如果希望更严格地控制用户的选择数量（比如某些后续命令一次只能处理 1 个对象），推荐改用`-OutputMode`。
+  |参数值|含义说明|
+  |------|--------|
+  |`None（默认值）`|不在管道中传递任何对象|
+  |`Single`|此值允许用户在 `Out-GridView `窗口中选择零行或一行。|
+  |`Multiple`|此值允许用户在 `Out-GridView` 窗口中选择零行、一行或多行。 此值等效于使用 `-PassThru` 参数。|
+
+### 脚本参数传递
+用 `Param()` 块让你的脚本像 `PowerShell` 原生命令`（cmdlet）`一样，直接在命令行后面跟 -参数名 值 来运行。这样做不仅体验一致、支持 Tab 键自动补全，也更适合自动化和批量任务。
+
+- 在脚本中，通过 Param() 块来声明脚本需要接收哪些变量:  
+  ```Powershell
+  Param(
+    [string]$ComputerName,
+    [int]$EventID
+  )
+  ```
+- 调用方式:  
+  ```Powershell
+  .\GetEvent.ps1 -ComputerName LON-DC1 -EventID 5772
+  ```
+> [!NOTE]
+> 默认情况下，参数是位置参数。 如果未指定参数名称，则按顺序将参数值传递给参数。 例如，脚本名称后面的第一个值放在第一个参数变量中。
+
+> [!NOTE]
+> 不写 Param() 也能传参（$args 数组）：如果脚本里完全没写 Param()，你在命令行脚本名后面传的值并不会丢失，它们会被自动放进一个内置数组变量 $args 里（可以通过 $args[0]、$args[1] 取用）。
+
+最佳实践是在 `Param()` 里给每个变量加上数据类型（比如 [string]、[int]），这有两个目的:
+1. 如果参数定义了 [int]$EventID，而用户传了一个无法转成整数的字符串（如 "abc"），PowerShell 会直接报错拦截，防止脚本带着错误数据继续往下跑。
+2. 使用 [switch] 制作“开关参数”：  
+  当参数只需要表达“开启/关闭”某种功能时（例如 -Quiet 静默模式，关闭屏幕输出），应该用 [switch] 类型，而不是布尔类型 [bool]：  
+  ```Powershell
+  Param(
+   [string]$ComputerName = "LON-DC1",
+   [switch]$Quiet
+  )
+  
+  if (-not $Quiet) {
+     Write-Host "正在从 $ComputerName 查询日志..."
+  }
+  
+  # 核心业务代码...
+ ```  
+ - 调用时带了该参数：`.\MyScript.ps1 -Quiet`，此时 `$Quiet` 自动被设为 `$true`，上面的 `if (-not $Quiet)` 为假，屏幕提示被屏蔽。
+ - 调用时没带该参数：`.\MyScript.ps1`，此时 `$Quiet` 自动被设为 `$false`，上面的 `if (-not $Quiet)` 为真，屏幕正常输出状态信息。
