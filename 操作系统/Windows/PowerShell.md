@@ -791,3 +791,22 @@ Get-Content C:\Scripts\computers.txt -TotalCount 10
 $users = Import-Csv C:\Scripts\Users.csv
 ```
 
+- 示例数据:
+```csv
+id, name, status, nodeCount, NodeNumber, cpu, ram, disk
+b89724ec-ae4a-42ef-b494-5ddd2a0c3e2a, es1280011, ACTIVE, 11, 10, 18, 65536, 120
+2bdca011-509e-4936-b058-a6c2113be1ef, es1280026, ACTIVE,3,3,4,16384,100
+d36ff515-65a1-4290-b0bd-0ec6804d558f,	es1280020,	ACTIVE,	3,	3, 8,	15360,	300,
+```
+
+- 检索数据：  
+  如示例数据作为数组传递给`$user`变量名，示例数据有4行，除了表头外其它三行为数组的项，其中表头中第一个用逗号隔开的为这些项的属性，如属性`id`下有`b89724ec-ae4a-42ef-b494-5ddd2a0c3e2a`,`2bdca011-509e-4936-b058-a6c2113be1ef`，`d36ff515-65a1-4290-b0bd-0ec6804d558f`。
+```Powershell
+# 这里会检索出第一行`id`属性的项。
+$users[0].id
+```
+
+- 可以使用 `-Delimiter` 参数指定分隔符。
+- 如果数据文件不包含标题行，则可以使用 `-Header` 参数为列提供名称。
+
+#### Import-Clixml
