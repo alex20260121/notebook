@@ -906,3 +906,31 @@ $DebugPreference = "Continue"    # 开启所有 Write-Debug 输出，且在 PS 5
 ```Powershell
 Set-PSBreakpoint -Script .\Demo.ps1 -Line 15 -Action { if ($i -eq 500) { break } }
 ```
+
+### PowerShell 错误命令操作
+PowerShell 错误要么 终止 ，要么 非终止。 终止错误会立即停止命令 - PowerShell 无法恢复并继续。 如果出现非终止性错误，脚本或管道将继续运行。 非终止性错误更为常见。
+
+例如：
+```Powershell
+Get-CimInstance -ClassName Win32_BIOS -ComputerName LON-SVR1,LON-DC1
+```
+如果 LON-SVR1 在网络上不可用， Get-CimInstance 将生成错误。 但是，该命令继续执行到下一台计算机 LON-DC1。 该行为使错误不可终止。
+
+**两种方法控制错误操作：**
+1. `$ErrorActionPreference`: 内置全局变量，发生不确定错误时，PowerShell 会检查此变量以确定如何继续。该变量接受6个值:  
+  - `Continue` 是默认值。 PowerShell 显示错误消息并继续运行。
+  - `SilentlyContinue` 禁止显示错误消息，但将继续运行。 错误仍在记录中 `$Error`。
+  - `Ignore` 将禁止显示错误消息，并且不会在中 $Error记录错误。 仅当确定错误预期且无关时，才使用此值。
+  - `Inquire` 显示提示，询问用户该怎么做。
+  - `stop` 将错误视为终止并停止运行。
+  - `Break` 发生错误时，Break 会让 PowerShell 调试器启动，从而允许用户在故障点对脚本状态进行交互式调查。
+
+```Powershell
+$ErrorActionPreference = 'Inquire'
+```
+
+2. `ErrorAction`: 仅对当前命令有效。它接受与 `$ErrorActionPreference` 相同的值，并且会覆盖`$ErrorActionPreference`。
+```Powershell
+Get-CimInstance -ClassName Win32_BIOS -ComputerName LON-SVR1,LON-DC1 -ErrorAction Stop
+```
+
