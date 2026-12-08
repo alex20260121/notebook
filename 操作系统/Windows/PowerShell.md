@@ -840,3 +840,69 @@ $users = Invoke-RestMethod "https://hr.adatum.com/api/staff"
 
 
 ## PowerShell 脚本故障和错误排除
+高效的故障排除使脚本开发更快。 了解错误消息是该故障排除的基础。 对于困难问题，可以使用断点暂停正在运行的脚本并检查变量值。
+
+运行脚本错误的消息存储在`$Error`数组中，最新的错误消息总会插入到`$Error[0]`处，也就是下标0的位置。
+
+### 将输出添加到 Windows PowerShell 脚本
+当脚本跑不通或者结果不对时，光看最后一条报错往往不够——你通常还需要知道：
+1. 程序执行到哪一步了？（比如循环跑到第几个计算机名时卡住了）
+2. 变量当时是什么值？（比如拼出来的路径或筛选条件对不对）
+
+PowerShell 为不同类型的消息提供了不同的流和对应的 `Write-*` 命令:
+|命令(Cmdlet)|所属输出流|是否默认显示|核心用途与排错定位|
+|------------|---------|-----------|---------------|
+|`Write-Output`（别名 `echo / write`）|流 #1：Success（成功流）|是|输出真正的业务数据/对象，并传递给管道[4]。不要用来打印“正在处理中…”之类的排错提示，否则会污染脚本返回值。|
+|`Write-Host / Write-Information`|流 #6：Information（信息流，PS 5.0+）|Write-Host 直接显示在屏幕；Write-Information 默认静默|Write-Host 直接把文本打印到控制台，支持 -ForegroundColor 上色，不会进入管道（Stream #1）。适合交互提示或临时排错；正式脚本里需要通过 -InformationAction 控制时可用 Write-Information。|
+|`Write-Warning`|流 #3：Warning（警告流）|是（`$WarningPreference` 默认为 `Continue`）|输出非致命警告（脚本还能继续跑，但管理员需要留意，比如某台远程主机连不上被跳过了），通常呈黄色显示。|
+|`Write-Verbose`|流 #4：Verbose（详细流）|否（`$VerbosePreference` 默认为 `SilentlyContinue`）|最常用的排错/进度说明命令。用来替代只写在代码里的注释，记录“正在执行什么操作”。平时运行不显示，需要排查时再一键开启。|
+|`Write-Debug`|流 #5：Debug（调试流）|否（`$DebugPreference` 默认为 `SilentlyContinue`）|深度程序员级排错信息（例如打印关键变量的值、内部状态）。平时隐藏，排错时开启|
+|`Write-Error`|流 #2：Error（错误流）|是|主动写入一条非终止错误，并记录进 `$Error` 变量中|
+
+**如何开关 Write-Verbose 和 Write-Debug？**
+**方法1: 通过 `[CmdletBinding()]` 启用通用参数:**
+在脚本或函数最顶部加上 [CmdletBinding()] param()，PowerShell 就会自动为你的脚本注入 -Verbose、-Debug 等通用参数（Common Parameters）。
+```Powershell
+[CmdletBinding()]
+param(
+    [string]$ComputerName = "localhost"
+)
+
+Write-Verbose "开始检查主机: $ComputerName"
+$services = Get-Service -ComputerName $ComputerName
+
+Write-Debug "共获取到 $($services.Count) 个服务对象"
+
+if ($services.Count -eq 0) {
+    Write-Warning "未从 $ComputerName 获取到任何服务"
+}
+
+# 真正给管道/调用者的结果用 Write-Output（或直接输出对象）
+Write-Output $services
+```
+  - 平时正常使用：.\Check-MyService.ps1 → 只返回干净的 $services 对象，屏幕不刷屏。
+  - 需要看执行步骤：.\Check-MyService.ps1 -Verbose → 会额外打印 VERBOSE: 开始检查主机: localhost。
+  - 需要深度调试：.\Check-MyService.ps1 -Debug → 会打印 DEBUG: 共获取到 ... 个服务对象。
+
+**方法 2：修改首选项变量`（Preference Variables）`**
+如果脚本没有加 [CmdletBinding()]，也可以在当前 PowerShell 会话中临时修改环境变量：
+```Powershell
+$VerbosePreference = "Continue"  # 开启所有 Write-Verbose 输出
+$DebugPreference = "Continue"    # 开启所有 Write-Debug 输出，且在 PS 5.1 中也不会暂停询问
+```
+
+### 在脚本中使用断点
+（断点 Breakpoint）：相当于给脚本按下 **“暂停键”。脚本运行到指定条件时会自动冻结，并把控制权交给你——此时你可以实时检查内存里任意变量的值、调用堆栈，甚至临时改一个变量的值再让脚本接着跑**。
+
+**三种断点类型和创建方式:**
+|断点类型|触发时机|命令示例|排错场景|
+|-------|-------|-------|-------|
+|1. 行断点(Line)|脚本执行到指定文件的某一行（甚至某一列）之前暂停|Set-PSBreakpoint -Script .\Demo.ps1 -Line 12（也可以同时传多个行号：12, 20）|怀疑第 12 行开始逻辑或循环算错了，想停在那里看状态。|
+|2. 命令断点(Command)|即将执行某个命令（Cmdlet）或自定义函数之前暂停|`Set-PSBreakpoint -Command Remove-Item`或针对脚本里的函数：`Set-PSBreakpoint -Script .\Demo.ps1 -Command Get-Data`|想拦截所有危险操作（如删文件前确认一下参数），或每次进某个函数都停下来。|
+|3. 变量断点(Variable)|当某个变量被读取或修改时暂停|`Set-PSBreakpoint -Script .\Demo.ps1 -Variable Server`可选 `-Mode：Write`（默认，值被写入/修改时）、`Read`（被读取时）、`ReadWrite`（读写都停）|明明没打算改 $Server，但它中途莫名其妙变空了，想抓出是哪一行改了它。|
+
+> [!TIP]
+> 进阶技巧——条件断点（-Action 参数）：如果一个循环要跑 1000 次，只想在 $i -eq 500 时停下来，可以配合 -Action 代码块。注意一个关键规则：一旦使用了 -Action，调试器不会自动暂停，必须在代码块里显式写上 break 才会停下：
+```Powershell
+Set-PSBreakpoint -Script .\Demo.ps1 -Line 15 -Action { if ($i -eq 500) { break } }
+```
