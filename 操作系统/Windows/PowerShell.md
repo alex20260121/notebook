@@ -934,3 +934,27 @@ $ErrorActionPreference = 'Inquire'
 Get-CimInstance -ClassName Win32_BIOS -ComputerName LON-SVR1,LON-DC1 -ErrorAction Stop
 ```
 
+## 使用 PowerShell 函数和模块
+脚本通常在单个脚本中或跨多个脚本重复使用相同的代码。 无需重复该代码，可以创建一个函数，该函数定义一次，并根据需要重复使用。 如果需要跨多个脚本使用相同的函数，则可以将其存储在任何脚本可以共享的模块中。
+
+### 函数
+函数是可重用代码块。 使用函数避免在整个脚本中重复相同的代码。函数和脚本一样接受`Param()`参数，插入 `Param ()` 块以及定义预期传入参数的类型给变量名。
+```Powershell
+Function Get-SecurityEvent {
+   Param (
+      [string]$ComputerName
+   ) #end Param
+   Get-EventLog -LogName Security -ComputerName $ComputerName -Newest 10
+}
+```
+
+调用函数:
+```Powershell
+Get-SecurityEvent -ComputerName LON-DC1
+```
+
+也可以用作变量的值:
+```Powershell
+$securityEvents = Get-SecurityEvent -ComputerName LON-DC1
+```
+
