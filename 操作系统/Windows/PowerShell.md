@@ -810,3 +810,33 @@ $users[0].id
 - 如果数据文件不包含标题行，则可以使用 `-Header` 参数为列提供名称。
 
 #### Import-Clixml
+`Import-Clixm` 可以把 `XML` 格式的数据文件重新读取并还原为 `PowerShell` 对象。
+
+- 基本语法：
+```Powershell
+$users = Import-Clixml C:\Scripts\Users.xml
+```
+
+- 用参数控制读取数量：  
+  - `First <数量>`: 从文件开头读取指定数量的对象。
+  - `Skip <数量>`: 跳过文件开头的指定数量对象，读取剩余数量对象。
+
+> [!NOTE]
+> `CLIXML` **不是“普通 XML”**，CLI 指的是 `Common Language Infrastructure`（公共语言基础结构），`Import-Clixml` 只能读取由 `Export-Clixml` 生成的特定格式 XML 文件，它是 PowerShell 专门用来 **“序列化/反序列化对象”** 的配套工具。
+
+#### ConvertFrom-Json
+读取`JavaScript`对象数据格式`Json`，`Powershell`不直接读取`json`内容，需要通过`Get-Content`与`-raw`读取，然后通过管道传递给` ConvertFrom-Json`。
+```Powershell
+$users = Get-Content -Raw C:\Scripts\Users.json | ConvertFrom-Json
+```
+
+#### Invoke-RestMethod
+使用 `Invoke-RestMethod` 可以直接从 Web 服务查询数据。 `Invoke-RestMethod` 将请求发送到指定的 URL，并从响应中检索数据。 响应中的 JSON 数据会自动转换为对象。 无需使用 `ConvertFrom-Json`。
+```Powershell
+$users = Invoke-RestMethod "https://hr.adatum.com/api/staff"
+```
+> [!NOTE]
+> Invoke-RestMethod 还能够处理 XML、RSS 源和 ATOM 源。
+
+
+## PowerShell 脚本故障和错误排除
