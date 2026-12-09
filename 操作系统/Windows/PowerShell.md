@@ -1003,4 +1003,3 @@ $securityEvents = Get-SecurityEvent -ComputerName LON-DC1
 ```Powershell
 . C:\scripts\functions.ps1
 ```
-

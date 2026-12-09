@@ -15,6 +15,7 @@
   - [免费激活安装Offiece](/操作系统/Windows/免费激活安装Offiece.md)
   - [WinServer 运维](/操作系统/Windows/WinSever运维相关.md)
   - [PowerShell](/操作系统/Windows/PowerShell.md)
+  - [Windows PowerShell 维护系统管理任务](/操作系统/Windows/Windows%20PowerShell%20维护系统管理任务.md)
 
 ## 数据库
 - **[非关系型数据库](/数据库/NoSQL)**
