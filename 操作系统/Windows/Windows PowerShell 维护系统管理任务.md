@@ -115,3 +115,4 @@ Get-Acl -Path D:\PowerShellScript\elasticsearch_cluster_exporter.csv | Format-Li
 (Get-Acl -Path D:\PowerShellScript\elasticsearch_cluster_exporter.csv).Access
 ```
 
+- 更新文件和文件夹访问权限:
