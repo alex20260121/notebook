@@ -68,3 +68,50 @@ Get-Command -Module NetTCPIP
 New-NetIPAddress -IPAddress 192.168.1.10 -InterfaceAlias "Ethernet" -PrefixLength 24 -DefaultGateway 192.168.1.1
 ```
 
+## PowerShell cmdlet 管理本地 Windows 计算机的设置
+可用于在本地Windows 10或Windows 11计算机上执行任务的常见 PowerShell cmdlet。
+
+### 管理 Windows 10
+Microsoft.PowerShell.Management 模块包含许多内置 cmdlet，可用于获取信息并在本地计算机上执行特定操作。 若要查看此模块中包含的 cmdlet，可以输入以下内容：
+```Powershell
+Get-command -module Microsoft.PowerShell.Management
+```
+
+**Microsoft.PowerShell.Management 模块包含的一些更常见的 cmdlet**
+
+|`Cmdlet`|	描述|
+|:-------|:-----|
+|`Get-ComputerInfo`|	从计算机检索所有系统和操作系统属性|
+|`Get-Service`|	检索计算机上的所有服务的列表|
+|`Get-EventLog`|	从本地和远程计算机检索事件和事件日志（仅在 Windows PowerShell 5.1 中可用）|
+|`Get-Process`|	检索本地或远程计算机上所有活动进程的列表|
+|`Stop-Service`|	停止一个或多个正在运行的服务|
+|`Stop-Process`|	停止一个或多个正在运行的进程|
+|`Stop-Computer`|	关闭本地和远程计算机|
+|`Clear-EventLog`|	从本地计算机或远程计算机上的指定事件日志中删除所有条目（仅在 Windows PowerShell 5.1 中可用）|
+|`Clear-RecycleBin`|	清空计算机回收站的内容|
+|`Restart-Computer`|	重新启动本地和远程计算机上的操作系统|
+|`Restart-Service`|	停止然后启动一项或多项服务|
+
+### PowerShell 管理权限
+Microsoft.PowerShell.Security 模块包含许多内置 cmdlet，可用于管理 Windows 计算机上的基本安全功能。
+```Powershell
+Get-command -module Microsoft.PowerShell.Security
+```
+
+**管理对文件或文件夹的访问权限：**
+|Cmdlet|	描述|
+|:-----|-------|
+|`Get-Acl`|	此 cmdlet 获取表示文件或资源安全描述符的对象。 安全描述符包括资源的访问控制列表 (ACL)。 ACL 列出了用户和组访问资源所具有的权限。|
+|`Set-Acl`|	此 cmdlet 更改指定项（例如文件、文件夹或注册表项）的安全描述符，用于匹配提供的安全描述符中的值。|
+
+- 检索访问权限，以列表方式输出：
+```Powershell
+Get-Acl -Path D:\PowerShellScript\elasticsearch_cluster_exporter.csv | Format-List
+```
+
+- 检索更详细的访问属性列表，其中包含指定对象的文件系统权限、访问控制类型和继承设置：
+```Powershell
+(Get-Acl -Path D:\PowerShellScript\elasticsearch_cluster_exporter.csv).Access
+```
+
