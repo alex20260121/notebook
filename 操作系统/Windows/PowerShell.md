@@ -937,6 +937,29 @@ Get-CimInstance -ClassName Win32_BIOS -ComputerName LON-SVR1,LON-DC1 -ErrorActio
 ## 使用 PowerShell 函数和模块
 脚本通常在单个脚本中或跨多个脚本重复使用相同的代码。 无需重复该代码，可以创建一个函数，该函数定义一次，并根据需要重复使用。 如果需要跨多个脚本使用相同的函数，则可以将其存储在任何脚本可以共享的模块中。
 
+### 变量范围
+PowerShell 变量作用域范围分为三个层级：
+1. 全局范围（Global）: 只在当前 Powershell 命令行窗口提示符下所有脚本有效，但不会在另一个 PowerShell 窗口或 ISE 下生效。
+2. 脚本范围（Script）: 只在当前脚本范围内生效。
+3. 函数范围（Function / 局部范围）：只针对单个函数内部范围内有效，不被当前脚本内其它函数共享。
+
+**关键机制：“同名遮蔽”而非“覆盖”：**
+子范围可以读取父范围的变量，但如果子范围试图给与父范围同名的变量直接赋值，PowerShell 不会修改父范围的原变量，而是在当前子范围新建一个同名变量（Shadowing / 遮蔽）。
+
+- 函数内部修改外层脚本的变量，必须在变量名前加上作用域修饰符：
+```Powershell
+$script:var = "Modified from function"
+```
+> [!NOTE]
+> 应避免跨作用域直接修改变量（因为会破坏函数的独立性，使代码难以维护）。正确做法是让函数返回结果，再在脚本层接收赋值；如果要传回变量中的数据，可使用 Return($users)。
+```Powershell
+Return($users)
+```
+
+> [!WARNING]
+> 在 PowerShell 函数中，`Return($users)` 只是把指定数据添加到函数返回的管道输出流中，而不会清除或替换管道中之前已经产生的其他输出数据。
+> 这意味着，如果函数体前面某一行意外输出了一段文本或对象，即便最后写了 `Return($users)`，调用者拿到的结果也会把前面的输出一并混入，因此开发时必须核实函数实际返回的内容。
+
 ### 函数
 函数是可重用代码块。 使用函数避免在整个脚本中重复相同的代码。函数和脚本一样接受`Param()`参数，插入 `Param ()` 块以及定义预期传入参数的类型给变量名。
 ```Powershell
@@ -956,5 +979,28 @@ Get-SecurityEvent -ComputerName LON-DC1
 也可以用作变量的值:
 ```Powershell
 $securityEvents = Get-SecurityEvent -ComputerName LON-DC1
+```
+
+### 模块
+可以将包含函数的脚本放入模块像 **cmdlet** 一样可发现。 与内置Windows模块一样，模块在需要函数时也会自动加载。
+
+**模块内函数的编写规范:**
+- 在模块中命名函数时，使用与 cmdlet 相同的动宾命名约定。 例如，使用动词-名词格式。
+- 函数内部可以包含基于注释的帮助（Comment-based Help），放入模块后用户可直接使用 Get-Help 查看该函数的使用说明。
+
+**将脚本转换为模块:**
+- 如果已经有一个包含函数的 .ps1 脚本文件，只需将文件扩展名重命名为 .psm1，文件内部不需要做复杂的结构性改动（注意：如果原 .ps1 末尾有测试调用函数的语句，应先删除，只保留函数定义。
+- 模块加载路径`($env:PSModulePath)`，Windows PowerShell 使用 `$PSModulePath` 环境变量来定义从中加载模块的路径。
+  - `C:\Users\UserID\Documents\WindowsPowerShell\Modules` ：只对当前用户环境下有效。
+  - `C:\Program Files\WindowsPowerShell\Modules` ：系统/全用户级别，适合存放团队或管理员通用的自定义模块。
+  - `C:\Windows\System32\WindowsPowerShell\1.0\Modules`：Windows 内置模块目录（通常不建议自行往里放自定义脚本模块）。
+
+> [!NOTE]
+> .psm1 文件不能直接裸放在 Modules 目录下，必须创建一个与 .psm1 文件同名的子文件夹，再把文件放入其中。
+
+### 使用点来导入外部脚函数
+使用`.`来包含其它来源的脚本函数加载到当前内存当中，通常，使用函数运行脚本文件时，脚本完成后，这些函数将从内存中删除。但是使用`.`导入外部函数后，函数会保留在内存中，可以在 Windows PowerShell 的命令提示符下使用它们。
+```Powershell
+. C:\scripts\functions.ps1
 ```
 
