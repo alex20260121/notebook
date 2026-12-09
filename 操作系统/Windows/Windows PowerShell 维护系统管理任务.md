@@ -21,3 +21,50 @@ Active Directory 域服务 (AD DS) 及其相关服务构成了基于 Windows Ser
 |`Enable-ADAccount`|	启用用户帐户|
 |`Disable-ADAccount`|	禁用用户帐户|
 
+- 检索用户：
+```Powershell
+Get-ADUser -Identity anabowman -Properties Department,EmailAddress
+```
+使用 `Get-ADUser` 时，Windows PowerShell 仅返回一组默认属性。 要查看其他属性，需要使用 `-Properties` 参数，并使用逗号分隔的属性列表或“*”通配符。
+
+- 另一种指定用户的方法是使用 `-Filter` 参数。 `-Filter` 参数接受基于正则表达式的查询。例如，要检索所有 AD DS 用户及其属性:
+```Powershell
+Get-ADUser -Filter * -Properties *
+```
+
+## PowerShell cmdlet 管理 Windows 设备的网络服务设置
+为 Windows 设备配置网络设置的 PowerShell 模块和 cmdlet。
+
+### 在 PowerShell 中管理IP地址
+用于管理 Windows 网络设备和 IP 地址的 Cmdlet 在 **NetTCPIP**模块。可以使用 NetTCPIP cmdlet 添加、删除、更改和验证 IP 地址设置。
+
+**查看 NetTCPIP 模块包含的 Cmdlet：**
+```Powershell
+Get-Command -Module NetTCPIP
+```
+
+- 管理 IP 地址设置的常用 cmdlet：
+
+|`Cmdlet`(命令行工具)|描述|
+|-------------------|---|
+|`New-NetIPAddress`	|创建新的 IP 地址|
+|`Get-NetIPAddress`	|显示 IP 地址的属性|
+|`Set-NetIPAddress`	|修改 IP 地址的属性|
+|`Remove-NetIPAddress`|	删除 IP 地址|
+
+### 创建新的 IPAddress
+创建新的网络 IP 地址需要 IPv4 或 IPv6 地址、网卡接口的索引或别名、还有子网掩码和网关参数。
+
+|参数|说明|
+|:---|:---|
+|`-IPAddress`|	定义要创建的 IPv4 或 IPv6 地址|
+|`-InterfaceIndex`|	为 IP 地址通过索引定义网络接口|
+|`-InterfaceAlias`|	按名称为 IP 地址定义网络接口|
+|`-DefaultGateway`|	定义默认网关主机的 IPv4 或 IPv6 地址|
+|`-PrefixLength`|	定义 IP 地址的子网掩码|
+
+- 创建针对以太网接口的新 IP 地址：
+```Powershell
+New-NetIPAddress -IPAddress 192.168.1.10 -InterfaceAlias "Ethernet" -PrefixLength 24 -DefaultGateway 192.168.1.1
+```
+
