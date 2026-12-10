@@ -36,3 +36,25 @@ Tab 自动补全是一项 PowerShell 功能，可提高查找和输入 cmdlet �
 
 **通配符补全：** 使用 "`*-service`" 然后按下 Tab 键，可以匹配所有包含 `-service` 文本的 Cmdlet。
 
+## 在 PowerShell 中显示“关于文件”内容
+虽然 Windows PowerShell 中的很多帮助内容与命令有关，但也有很多帮助文件描述了 PowerShell 概念。 这些文件包括有关 PowerShell 脚本语言、运算符和其他详细信息的信息。 此信息并不具体涉及单个命令，而是涉及全局 shell 技术和功能。
+
+- 查看主题完整列表：
+```Powershell
+Get-Help about*
+```
+
+- 查看特定主题：
+```Powershell
+Get-Help about_CommonParameters
+```
+
+- 单独窗口中打开主题：
+```Powershell
+Get-Help about_CommonParameters -ShowWindow
+```
+
+- 联机打开主题:
+```PowerShell
+Get-Help about_CommonParameters -Online
+```
