@@ -59,3 +59,36 @@ Get-Help about_CommonParameters -ShowWindow
 Get-Help about_CommonParameters -Online
 ```
 
+##  Windows PowerShell 中 Get-Command 和 Get-Help
+Cmdlet 太多，无法记住所有命令，可以借助 `Get-Command` 和 `Get-Help` 来查看帮助信息。
+
+### 模块
+模块是一组相关的 PowerShell 功能，Cmdlet 被捆绑在一起形成一个单元。这些模块可以被加载。模块是 Cmdlet 的容器。
+
+- 列出当前所有可用模块：
+```Powershell
+Get-Module -ListAvailable
+```
+
+### 自动加载
+在 Windows PowerShell 版本 3.0 及更新版本中，如果运行属于该模块的 cmdlet，模块会自动加载。默认模块加载路径存储在`$env:PSModulePath`环境变量中。
+
+## 在 PowerShell 中查找 cmdlet
+`Get-Command` 和 `Get-Help` 一样可以检索一个或多个命令，也可以使用通配符匹配筛选结果， `Get-Command` 检索单个命令或多个命令的相关信息，例如名称、类别、版本，甚至它所属的模块。Get-Help 检索命令的相关帮助内容。
+
+- 通配符匹配：
+```Powershell
+Get-Command -Name Get-*even*
+```
+
+### 使用模块发现 cmdlet
+使用 `Get-Module` 命令时，会显示所引用模块包含的部分 `cmdlet` 列表。例如 ** NetAdapter** 这个模块包含哪些 `Cmdlet`，用 `-Module` 参数来限制输出结果:
+```Powershell
+ Get-Command -Module NetAdapter
+```
+
+### 使用 Get-Help 查找 cmdlet
+ 使用 Get-Help 而不是 Get-Command 的一个优点是，如果 Get-Help 找不到匹配的命令名称，它会使用查询字符串执行全文搜索。 如果运行 Get-Command *beep* 命令，则不会获得任何结果。 如果运行 Get-Help *beep* 命令，它将返回多个结果。
+
+> [!NOTE]
+> 还可以参考你知道与正在搜索的 cmdlet 相关的 cmdlet 相关链接部分。 帮助主题的此部分包括相关的 cmdlet。
