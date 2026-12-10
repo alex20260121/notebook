@@ -99,7 +99,7 @@ Microsoft.PowerShell.Security 模块包含许多内置 cmdlet，可用于管理 
 Get-command -module Microsoft.PowerShell.Security
 ```
 
-**管理对文件或文件夹的访问权限：**
+#### 管理对文件或文件夹的访问权限
 |Cmdlet|	描述|
 |:-----|-------|
 |`Get-Acl`|	此 cmdlet 获取表示文件或资源安全描述符的对象。 安全描述符包括资源的访问控制列表 (ACL)。 ACL 列出了用户和组访问资源所具有的权限。|
@@ -115,4 +115,43 @@ Get-Acl -Path D:\PowerShellScript\elasticsearch_cluster_exporter.csv | Format-Li
 (Get-Acl -Path D:\PowerShellScript\elasticsearch_cluster_exporter.csv).Access
 ```
 
-- 更新文件和文件夹访问权限:
+#### 更新文件和文件夹访问权限
+`Set-Acl` cmdlet 用于将更改应用到特定对象的 ACL。 修改文件或文件夹权限的过程包括以下步骤：
+
+1. 使用 `Get-Acl` 检索对象的现有 ACL 规则。
+2. 新建 `FileSystemAccessRule`，并将其应用于对象。
+3. 将新规则添加到现有 ACL 权限集。
+4. 使用 `Set-Acl` 将新 ACL 应用于现有文件或文件。
+
+以下示例将“修改”权限分配给名为“User1”的本地用户的“C:\Folder1”。
+
+第一步是声明包含 Folder1 的现有 ACL 规则的变量。
+```Powershell
+$ACL = Get-Acl -Path C:\Folder1
+```
+
+第二步是新建 FileSystemAccessRule 变量，该变量指定要应用的访问规范：
+```Powershell
+$AccessRule = New-Object System.Security.AccessControl.FileSystemAccessRule("User1","Modify","Allow")
+```
+
+第三步是将新的访问规则添加到 Folder1 的现有 ACL 规则中：
+```Powershell
+$ACL.SetAccessRule($AccessRule)
+```
+
+最后，需要将新的 ACL 应用于 Folder1：
+```Powershell
+$ACL | Set-Acl -Path C:\Folder1
+```
+
+> [!TIP]
+> 步骤**3**使用`$ACL.RemoveAccessRule($AccessRule)`可以删除`User1` 对 `Folder1` 的访问权限。
+
+#### 将ACL复制到新对象
+使用 `Get-Acl` 和 `Set-Acl` 命令的组合，可以复制ACL到一个新的对象上面。
+```Powershell
+Get-Acl -Path C:\Folder1|Set-ACL -Path C:\Folder2
+```
+将从 `C:\Folder1` 的安全描述符复制到 `Folder2` 的安全描述符。 命令完成后，两个文件夹的安全描述符是相同的。
+
