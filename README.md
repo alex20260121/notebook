@@ -13,7 +13,6 @@
   - [MacOS系统管理](/操作系统/MacOS/MacOS系统管理.md)
 - **[Windows](/操作系统/Windows/)**
   - [免费激活安装Offiece](/操作系统/Windows/免费激活安装Offiece.md)
-  - [WinServer 运维](/操作系统/Windows/WinSever运维相关.md)
   - [WindowsPowerShell](/操作系统/Windows/WindowsPowerShell.md)
   
 
