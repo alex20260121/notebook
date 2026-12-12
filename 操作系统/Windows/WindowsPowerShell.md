@@ -100,9 +100,45 @@ PowerShell 库是 PowerShell 相关内容的中央存储库，包括脚本和模
 
 可以将 `Find-Command cmdlet` 的结果传递到 `PowerShellGet` 模块也包含的 `Install-Module cmdlet`。 `Install-Module` 将安装包含你发现的 cmdlet 的模块。
 
-## PowerShell 别名(Alias)
+### PowerShell 别名(Alias)
 PowerShell 不仅包含旧批处理和 Linux 命令的别名。 它还提供其他别名（例如 Get-ChildItem 的别名为 gci），可用于将完整命令替换为其缩写表示法，并最大限度地减少所需的键入量。通过使用 `Get-Alias cmdlet`，可以发现别名、别名定义及其运行的命令。
 
-- 不带参数的 Get-Alias 返回所有已定义的别名。
-- 可以使用 -Name 参数（一个位置参数，也接受通配符）来查找特定别名的定义。
+- 不带参数的 Get-Alias 返回所有已定义的别名。  
+- 可以使用 -Name 参数（一个位置参数，也接受通配符）来查找特定别名的定义。  
+  ```Powershell
+  Get-Alias -Name ls
+  ```
+- 通过特定命令(Cmdlet)检索该 `Cmdlet` 别名。
+  ```Powershell
+  Get‑Alias -definition Remove-Item
+  ```
 
+#### 定义别名
+可以使用 `New-Alias cmdlet` 创建自定义别名，并将其映射到任何现有 cmdlet。自定义别名不会在 Windows PowerShell 会话之间保存。 每次打开 Windows PowerShell 时，都可以使用 Windows PowerShell 配置文件重新创建别名。
+
+- 新建别名（如果已存在会报错）：
+```Powrshell
+New-Alias -Name k -Value kubectl
+```
+
+- 创建或覆盖已有别名：
+```Powershell
+Set-Alias -Name k -Value kubectl
+```
+
+- 带参数的命令用“函数 + 别名”:
+```Powershell
+function Get-AllFiles { Get-ChildItem -Force @args }
+Set-Alias -Name lsa -Value Get-AllFiles
+```
+
+- 让别名永久生效，默认情况下，直接敲命令创建的别名只对当前窗口/会话有效，关闭后就会消失。想每次打开 PowerShell 都自动生效，把命令写入配置文件 $PROFILE：
+  1. 检查并创建配置文件(如果不存在)：
+  ```Powershell
+  if (!(Test-Path $PROFILE)) { New-Item -ItemType File -Path $PROFILE -Force }
+  ```
+  2. 用记事本打开并添加别名：
+  ```Powershell
+  notepad $PROFILE
+  ```
+  在里面写入 Set-Alias -Name ... 或 function ... 保存即可，重新打开 PowerShell 生效。
