@@ -92,3 +92,17 @@ Get-Command -Name Get-*even*
 
 > [!NOTE]
 > 还可以参考你知道与正在搜索的 cmdlet 相关的 cmdlet 相关链接部分。 帮助主题的此部分包括相关的 cmdlet。
+
+### PowerShell 库
+PowerShell 库是 PowerShell 相关内容的中央存储库，包括脚本和模块。 PowerShell 库使用 PowerShell 模块，PowerShellGet。 此模块是 Windows PowerShell 5.0 及更高版本的一部分。
+
+`PowerShellGet` 包含用于从联机库中查找和安装模块、脚本和命令的 cmdlet。 例如，`Find-Command cmdlet` 搜索命令、函数和别名。 它的工作方式类似于 `Get-Command cmdlet`，包括对通配符的支持。
+
+可以将 `Find-Command cmdlet` 的结果传递到 `PowerShellGet` 模块也包含的 `Install-Module cmdlet`。 `Install-Module` 将安装包含你发现的 cmdlet 的模块。
+
+## PowerShell 别名(Alias)
+PowerShell 不仅包含旧批处理和 Linux 命令的别名。 它还提供其他别名（例如 Get-ChildItem 的别名为 gci），可用于将完整命令替换为其缩写表示法，并最大限度地减少所需的键入量。通过使用 `Get-Alias cmdlet`，可以发现别名、别名定义及其运行的命令。
+
+- 不带参数的 Get-Alias 返回所有已定义的别名。
+- 可以使用 -Name 参数（一个位置参数，也接受通配符）来查找特定别名的定义。
+
