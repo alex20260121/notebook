@@ -142,3 +142,14 @@ Set-Alias -Name lsa -Value Get-AllFiles
   notepad $PROFILE
   ```
   在里面写入 Set-Alias -Name ... 或 function ... 保存即可，重新打开 PowerShell 生效。
+
+### Show-Command
+Show-Command cmdlet 将打开一个交互式窗口，其中显示命令列表或特定命令的参数。
+
+- 指定一个特定的 `Cmdlet` 作为位置参数 `-Name` 的值：
+```Powershell
+Show-Command –Name Get-ADUser
+```
+> [!NOTE]
+> `Get-Help` 和 `Show-Command` 都是检索 Cmdlet 的帮助信息，Get-Help 的帮助信息会更全面，Show-Command 会弹出一个交互式的窗口，显示有哪些可用的参数，包括通用参数。
+
