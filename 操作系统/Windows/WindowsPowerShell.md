@@ -153,3 +153,14 @@ Show-Command –Name Get-ADUser
 > [!NOTE]
 > `Get-Help` 和 `Show-Command` 都是检索 Cmdlet 的帮助信息，Get-Help 的帮助信息会更全面，Show-Command 会弹出一个交互式的窗口，显示有哪些可用的参数，包括通用参数。
 
+# Windows PowerShell 脚本
+和所有脚本语言一样，Windows PowerShell Script 可以完成图形化无法完成的任务，简化管理。对于标准化重复性的的工作可以编写脚本执行周期性计划任务。
+
+Windows PowerShell 脚本具有 .ps1 文件扩展名。 最基本的脚本是Windows PowerShell 命令保存在扩展名为 .ps1 的文本文件中。 
+
+## PowerShell 库
+Microsoft 在 PowerShell 库中提供了一组整理好的脚本和模块。 PowerShell 库包含由 Microsoft 和 PowerShell 库成员发布的内容。 可以使用 PowerShell 库中的模块来简化脚本的生成。
+ > [!TIP]
+ > 有关 PowerShell 库的参考信息，可以阅读[`PowerShell Gallery`](https://www.powershellgallery.com/)
+
+## PowerShellGet 模块
