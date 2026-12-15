@@ -279,5 +279,5 @@ $ExecutionContext.SessionState.LanguageMode
 2. 先用“仅审核（Audit only）”模式，再“强制执行（Enforce）”：
   AppLocker 允许把规则设为“仅审核”模式——此时不会真的拦截脚本，但会在事件查看器里记账。正式在公司部署前，通常先开几周审核模式，观察日志确认不会误杀业务脚本，再切到强制模式。
 3. 日志看哪里 & PowerShell 管理命令：  
-   - 看日志：打开“事件查看器” ➔ 应用程序和服务日志 ➔ Microsoft ➔ Windows ➔ AppLocker（重点看脚本与 MSI 日志：事件 ID 8005 代表允许，8006 代表审核模式下将被拦截，8007 代表已拦截）。
-   - 用 PowerShell 管 AppLocker：Windows 自带 AppLocker 模块，常用 cmdlet 包括 Get-AppLockerPolicy、Set-AppLockerPolicy、Test-AppLockerPolicy、Get-AppLockerFileInformation 等。
+  看日志：打开“事件查看器” ➔ 应用程序和服务日志 ➔ Microsoft ➔ Windows ➔ AppLocker（重点看脚本与 MSI 日志：事件 ID 8005 代表允许，8006 代表审核模式下将被拦截，8007 代表已拦截）。
+  用 PowerShell 管 AppLocker：Windows 自带 AppLocker 模块，常用 cmdlet 包括 Get-AppLockerPolicy、Set-AppLockerPolicy、Test-AppLockerPolicy、Get-AppLockerFileInformation 等。
