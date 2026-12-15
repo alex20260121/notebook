@@ -481,6 +481,35 @@ $Users[2].UserID
 如果数据文件不包含标题行，则可以使用 -Header 参数为列提供名称。 使用 `-Header` 参数时，文件中的所有行都将成为导入数组中的项。
 
 ### Import-Clixml
+相比只适合扁平表格的 CSV，XML 能保存包含多个值或嵌套子对象的多层复杂数据。
 
+```Powershell
+`$users = Import-Clixml C:\Scripts\Users.xml`
+```
+这样的语法后，命令会把 XML 文件内容还原成一个对象数组。由于 XML 结构通常比较复杂，直接查看原文件很难弄清有哪些字段，你可以配合 `Get-Member` 命令来查看导入对象的具体属性。
+如果只想读取部分数据，可以用 `-First` 参数只提取文件开头指定数量的对象，或用 `-Skip` 参数跳过开头指定数量的对象后再获取剩余内容。
+
+> [!WARNING]
+> `Import-Clixml` 名字里的 "Cli"（Common Language Infrastructure），意味着它是 PowerShell 专属的“对象序列化”格式。它只认由 PowerShell 的 Export-Clixml 命令导出的 XML 文件。
+
+通过其它方法可以强制将普通的 `xml` 文件转换为 Powershell 识别的 `xml` 对象。
+1. 用 [xml] 类型强制转换:
+```Powershell
+# 读取并转为 XML
+[xml]$myXml = Get-Content "C:\Scripts\config.xml"
+
+# 直接像访问属性一样读取节点
+$myXml.configuration.appSettings.add
+```
+
+2. 使用 Select-Xml 命令（适合做 XPath 高级查询）:
+```Powershell
+Select-Xml -Path "C:\Scripts\config.xml" -XPath "/configuration/connectionStrings"
+```
 
 ### ConvertFrom-Json
+Windows Powershell 不支持直接从 `Json` 文件直接导入，需要先配置合 `Get-Content -raw` 以单个字符串的形式读取文件。然后再通过管道传给 `ConvertFrom-Json`。
+```Powershell
+$users = Get-Content -Raw C:\Scripts\Users.json | ConvertFrom-Json
+```
+
