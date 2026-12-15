@@ -164,3 +164,112 @@ Microsoft 在 PowerShell 库中提供了一组整理好的脚本和模块。 Pow
  > 有关 PowerShell 库的参考信息，可以阅读[`PowerShell Gallery`](https://www.powershellgallery.com/)
 
 ## PowerShellGet 模块
+Windows 10 和 Windows Server 2016 自带 Windows PowerShell 5.1，里面预装的 PowerShellGet 是很老的 1.0.0.1 版本。直接用它连接官方仓库经常会出问题，必须更新（目前支持版本为 2.2.5）。
+
+如果用的是更新的 PowerShell 7.4 及以上版本，官方已经换成了下一代工具 `Microsoft.PowerShell.PSResourceGet`（命令变成了 `Find-PSResource、Install-PSResource` 等），速度更快、功能更现代。旧版 PowerShell 5.1 也能手动装这个新模块。
+
+初次运行 PowerShellGet 的命令时，系统会询问你是否安装 NuGet 提供程序，PowerShell 自己并不重新造轮子去管理文件压缩和包依赖，而是直接借用了微软生态里成熟的包管理器 NuGet 来作为底层搬运工。
+
+**两个最常用的搜索命令:**
+1. `Find-Module`：用来找“模块”（一整套封装好的命令工具包）。不仅可以按模块名字搜，还能按你想用的具体命令名、版本号等条件去反查它在哪个模块里。
+2. `Find-Script`：用来找单个的 `.ps1` 脚本文件。
+> [!TIP]
+> 补充理解：在实际使用中，你搜到想要的东西后，通常会接着用同系列的 `Install-Module` 或 `Install-Script` 把它装到电脑上。
+
+### TLS 1.2
+PowerShell 库 需要使用传输层安全 (TLS) 1.2 以增强通信的安全性。 默认情况下，Windows 10 和 Windows Server 2016 不支持在 Windows PowerShell 中使用 TLS 1.2。
+
+- 临时强制开启 TLS 1.2:
+```Powershell
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+```
+- 永久启用 TLS 1.2，需要新建注册表项，分别对应32位和64位环境：
+```Powershell
+Set-ItemProperty -Path 'HKLM:\SOFTWARE\Wow6432Node\Microsoft\.NetFramework\v4.0.30319'-Name 'SchUseStrongCrypto' -Value '1' -Type DWord
+```
+```Powershell
+Set-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\.NetFramework\v4.0.30319' -Name 'SchUseStrongCrypto' -Value '1' -Type DWord
+```
+
+### 专用 PowerShell 库
+通过创建自己的 **Netget** 源，共享给内网环境其他人或组织实现专有的 Powershell 库。
+
+- 怎么做：因为底层基于 `NuGet`，你甚至不需要搭复杂的服务器，直接建一个局域网共享文件夹，或者搭一个简单的内部 `Web` 服务作为 `NuGet` 源就行。
+- 怎么连：在员工电脑上运行 `Register-PSRepository` 命令，把这个私有地址注册进去。之后大家就能像用官方商店一样，用 `Find-Module` 在内网库里搜模块和装工具了。
+
+## 脚本执行策略
+Powershell 脚本`(ps1)`与记事本相关联，不会像`.exe`可执行程序一样双击或键入 `Enter` 键可以直接运行。若要执行 `.ps1` 的 Powershell 脚本时保持打开 **Powershell 控制台**，需要在 `Powershell` 控制台下运行该脚 本。
+
+- 输入脚本的完整路径，例如 C:\Scripts\MyScript.ps1。
+- 输入脚本的相对路径，例如 \Scripts\MyScript.ps1。
+- 引用当前目录，例如 \MyScript.ps1。
+
+通过设置执行策略来控制Windows PowerShell 脚本是否可以在Windows计算机上运行。 计算机上的默认执行策略因操作系统版本而异，使用 `Get-ExecutionPolicy cmdlet`。
+
+**策略选项:**
+
+|策略选项|描述|作用域|
+|-------|----|-----|
+|`Restricted`|无法运行任何脚本。|`MachinePolicy`: 通过域或本地组策略（GPO）对整台计算机设置（最高优先级）|
+|`AllSigned`|仅当脚本经过数字签名时运行。|`UserPolicy`: 通过组策略对当前用户设置|
+|`RemoteSigned`|仅当脚本经过数字签名时，下载的脚本才会运行。|`Process`: 只对 **当前这一个 PowerShell 窗口（进程）** 有效。窗口一关就失效，信息仅保存在当前会话的内存/环境变量中。|
+|`Unrestricted`| 所有脚本都可以运行，但运行从互联网上下载的未签名脚本时会出现确认提示。|`CurrentUser`: 只对当前登录的 Windows 用户生效，写入注册表 `HKEY_CURRENT_USER`。修改它不需要管理员权限，且优先级高于`LocalMachine`。|
+|`Pass`| 所有脚本都无需提示即可运行。|`LocalMachine`: 对这台电脑的所有用户生效，写入注册表 `HKEY_LOCAL_MACHINE`。它是 `Set-ExecutionPolicy` 的默认作用域，修改它必须用“以管理员身份运行”打开 PowerShell|
+
+> [!NOTE]
+> 设置脚本执行策略提供了一个安全网，可防止意外运行不受信任的脚本。 但是，始终可以重写执行策略。
+
+- 使用 `Set-ExecutionPolicy cmdlet` 在计算机上设置执行策略。
+```Powershell
+Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+```
+
+- 只对针当前Powershell窗口放行：
+```Powershell
+Set-ExecutionPolicy -ExecutionPolicy Bypass -Scope Process
+```
+
+- 在外部启动单次脚本时跳过检查:
+```Powershell
+powershell.exe -ExecutionPolicy Bypass -File .\myscript.ps1
+```
+
+- 在 Powershell 新子进程里设置临时绕过：
+```Powershell
+Powershell.exe -ExecutionPolicy ByPass
+```
+> [!NOTE]
+> 这里不是对当前 Powershell 窗口设置 Pass，当你直接输入 `Powershell.exe -ExecutionPolicy Bypass` 并回车时，表面上看好像还在同一个窗口里，其实你是在当前窗口里 **“套娃”启动了一个全新的子 PowerShell 进程**
+
+## AppLocker
+执行策略只提供有限的控制，如防止用户误执行不该执行的脚本。执行策略只能验证已下载脚本以及脚本是否已签名。
+
+AppLocker，才是 Windows 操作系统层面真正具备强制力的安全边界（白名单防线）。AppLocker 是 Windows 内置的应用程序控制功能。它不再只是“礼貌地提醒”，而是由操作系统底层强制决定：哪些用户或用户组，可以运行哪些程序和脚本。
+AppLocker 把管控对象分成了 5 类规则集合（可执行文件 .exe、安装程序 .msi、脚本、DLL、打包应用 .appx）[2][4]。在脚本规则（Script Rules）里，它管控 5 种后缀的文件：.ps1、.bat、.cmd、.vbs、.js。
+
+创建规则时，AppLocker 提供三种核心识别条件（Rule Conditions）：
+
+|条件类型|	识别依据|	优缺点与适用场景|
+|-------|---------|-----------------|
+|1. 发布者（Publisher）|	依据脚本里的数字签名（证书颁发者、产品名、版本号等）。	|最推荐。只要是你信任的机构签过名的脚本就放行；脚本升级改版后只要重新签名即可，规则不用频繁修改（这也直接引出了下一节|“数字签名”的学习）。|
+|2. 路径（Path）|	依据脚本存放的文件夹或具体文件路径。|	配置最简单，但安全性弱于发布者规则。必须确保普通用户对白名单目录没有写入权限，否则恶意用户把脚本丢进那个文件夹就能绕过。|
+|3. 文件哈希（File hash）|	依据系统计算出的文件加密哈希值。|	哪怕没有数字签名也能用。但缺点是维护成本极高：脚本里只要改了一个字母甚至一个空格，哈希就变了，规则就会失效，必须重新更新规则。|
+
+> [!WARNING]
+> 刚开启 AppLocker 脚本规则时，如果不小心全禁了，Windows 自己的维护脚本也会报错。所以 AppLocker 内置了“生成默认规则”的选项，包含三条基础放行规则：
+> 
+> 1. 允许本地管理员组（BUILTIN\Administrators）运行所有脚本；
+> 2. 允许所有人运行 Windows 文件夹（%windir%\*）下的脚本；
+> 3. 允许所有人运行 Program Files 文件夹（%programfiles%\*）下的脚本。
+
+### “受限语言模式”联动
+如果一个 .ps1 脚本不在 AppLocker 白名单里，它不会像 .exe 一样直接被系统弹框杀掉。但 PowerShell 处理 AppLocker 规则的方式非常巧妙——它采用的不是“一刀切死”，而是“能力降级"。
+1. **白名单里的脚本（已授权）** ➔ 以 完全语言模式（FullLanguage） 运行。拥有完整的 PowerShell 能力（随便调用 .NET、COM 对象等）。
+2. **不在白名单的脚本**，或用户在交互式命令行敲代码 ➔ PowerShell 会自动把当前环境切入 受限语言模式（ConstrainedLanguage Mode）。
+
+在受限语言模式中，几乎所有危险的底层能力都会被禁用，只要系统开着 AppLocker，控制台就会处于 ConstrainedLanguage 模式，恶意代码依然跑不通。
+
+- 查看当前的语言模式：
+```Powershell
+$ExecutionContext.SessionState.LanguageMode
+```
