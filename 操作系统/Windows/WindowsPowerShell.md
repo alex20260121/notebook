@@ -280,6 +280,36 @@ $ExecutionContext.SessionState.LanguageMode
   AppLocker 允许把规则设为“仅审核”模式——此时不会真的拦截脚本，但会在事件查看器里记账。正式在公司部署前，通常先开几周审核模式，观察日志确认不会误杀业务脚本，再切到强制模式。
 3. 日志看哪里 & PowerShell 管理命令：  
   看日志：打开“事件查看器” ➔ 应用程序和服务日志 ➔ Microsoft ➔ Windows ➔ AppLocker（重点看脚本与 MSI 日志：事件 ID 8005 代表允许，8006 代表审核模式下将被拦截，8007 代表已拦截）。
-  用 PowerShell 管 AppLocker：Windows 自带 AppLocker 模块，常用 cmdlet 包括 Get-AppLockerPolicy、Set-AppLockerPolicy、Test-AppLockerPolicy、Get-AppLockerFileInformation 等。
+  用 PowerShell 管 AppLocker：Windows 自带 AppLocker 模块，常用 cmdlet 包括 `Get-AppLockerPolicy、Set-AppLockerPolicy、Test-AppLockerPolicy、Get-AppLockerFileInformation` 等。
 
-### 数字签名
+## 数字签名
+数字签名过后的脚本，如果未经过审核进行了修改，则系统会拒绝执行，直到重新审核签名。对脚本进行数字签名主要解决两个安全问题：
+1. 身份验证（防伪造）：证明脚本确实来自受信任的发布者或内部管理员。
+2. 完整性校验（防篡改）：一旦脚本在签名后被他人（有意或无意）修改了哪怕一个字符，签名哈希就会失效，系统将拒绝运行该脚本，直到重新签名。
+
+### 前提条件
+要给脚本签名，必须使用类型为 Code Signing（代码签名） 的数字证书。证书通常有三种来源：
+1. 公共证书颁发机构（Public CA）购买：适用于需要对外分发给不同组织或互联网用户的脚本，因为 Windows 默认信任主流公共 CA。
+2. 企业内部 CA 颁发（如域内的 AD CS）：最适合企业内网环境，只要域内所有计算机都信任该企业根证书即可。
+3. 自签名证书（Self-Signed Certificate）：可通过 `New-SelfSignedCertificate -Type CodeSigningCert` 免费生成。仅推荐用于个人测试或开发环境；若要在其他电脑上运行，必须手动把证书导入到目标电脑的“受信任的根证书颁发机构”和“受信任的发布者”存储中。
+
+### 如何签名
+在 PowerShell 中给 .ps1 脚本签名通常只需两步:
+1. 第一步：从本地证书存储中取出代码签名证书:
+```Powershell
+$cert = Get-ChildItem -Path "Cert:\CurrentUser\My" -CodeSigningCert
+```
+
+2. 第二步：使用 `Set-AuthenticodeSignature` 命令签名:
+```Powershell
+Set-AuthenticodeSignature -FilePath "C:\Scripts\MyScript.ps1" -Certificate $cert
+```
+
+3. (进阶推荐)：加上 -TimestampServer 参数（时间戳服务器），这样即使未来证书过期了，只要签名是在证书有效期内完成的，脚本依然有效：
+```Powershell
+Set-AuthenticodeSignature -FilePath ".\MyScript.ps1" -Certificate $cert -TimestampServer "http://timestamp.digicert.com"
+```
+
+> [!NOTE]
+> 签名后文件会发生什么变化？
+> PowerShell 会在脚本文件的最末尾自动追加一段以 # SIG # 开头和结尾的注释块（不会影响原有代码逻辑，只是记录了脚本内容的哈希值和签名信息）。你可以使用 `Get-AuthenticodeSignature` 命令随时检查签名是否有效（Valid）。
