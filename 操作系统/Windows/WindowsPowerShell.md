@@ -281,3 +281,5 @@ $ExecutionContext.SessionState.LanguageMode
 3. 日志看哪里 & PowerShell 管理命令：  
   看日志：打开“事件查看器” ➔ 应用程序和服务日志 ➔ Microsoft ➔ Windows ➔ AppLocker（重点看脚本与 MSI 日志：事件 ID 8005 代表允许，8006 代表审核模式下将被拦截，8007 代表已拦截）。
   用 PowerShell 管 AppLocker：Windows 自带 AppLocker 模块，常用 cmdlet 包括 Get-AppLockerPolicy、Set-AppLockerPolicy、Test-AppLockerPolicy、Get-AppLockerFileInformation 等。
+
+### 数字签名
