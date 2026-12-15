@@ -313,3 +313,33 @@ Set-AuthenticodeSignature -FilePath ".\MyScript.ps1" -Certificate $cert -Timesta
 > [!NOTE]
 > 签名后文件会发生什么变化？
 > PowerShell 会在脚本文件的最末尾自动追加一段以 # SIG # 开头和结尾的注释块（不会影响原有代码逻辑，只是记录了脚本内容的哈希值和签名信息）。你可以使用 `Get-AuthenticodeSignature` 命令随时检查签名是否有效（Valid）。
+
+### 配合执行策略生效
+单纯给脚本签名并不会自动阻止未签名脚本的运行，数字签名必须和 PowerShell 的 执行策略（Execution Policy） 配合使用：
+- AllSigned（最严格，生产环境推荐）：所有脚本（包括本地编写的）都必须带有受信任的数字签名才能运行。
+- RemoteSigned：本地编写的脚本可直接运行，但从互联网/邮件下载的脚本必须有数字签名（或手动解除阻止）才能运行。
+
+## 流程控制
+脚本是由许多 `PowerShell Cmdlet` 组成，但有时需要在脚本运行过程中进行一些逻辑的判断和流程控制，以达到预期的运行结果。如循环迭代、`if` 逻辑断断、什么时候继续，什么时候结束等。
+
+### ForEach 循环
+Windows Powershell 循环有两个语句，一个是 `ForEach` 另一个是 `ForEach-Object`，前者只能操作己知的数组变量，不能用于管道类型的数组对象。
+
+**ForEach 构造:**
+```Powershell
+ForEach ($user in $users) {
+     Set-ADUser $user -Department "Marketing"
+}
+```
+
+**ForEach-Object 构造：**
+```Powershell
+$users | ForEach-Object -Parallel { Set-ADUser $_ -Department "Marketing" }
+```
+PowerShell 7 将 `-Parallel` 参数添加到 `ForEach-Object cmdlet`。 这允许管道同时处理多个对象，这可以提供比标准 `ForEach` 循环更好的性能。
+默认情况下， `-Parallel` 参数一次处理五个项。 可以使用参数增加或减少此限制 `-ThrottleLimit` 。
+
+> [!NOTE]
+> `ForEach-Object` 不同于 `ForEach` 可以对变量进行命名，`ForEach-Object` 使用固定内置变量 `$_` 或 `$PSItem`。
+> 如果需要访问在块外部定义的变量，请使用范围修饰符为其添加前缀 `Using:` ，例如 `$Using:department`。
+
