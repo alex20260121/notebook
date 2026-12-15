@@ -343,3 +343,144 @@ PowerShell 7 将 `-Parallel` 参数添加到 `ForEach-Object cmdlet`。 这允�
 > `ForEach-Object` 不同于 `ForEach` 可以对变量进行命名，`ForEach-Object` 使用固定内置变量 `$_` 或 `$PSItem`。
 > 如果需要访问在块外部定义的变量，请使用范围修饰符为其添加前缀 `Using:` ，例如 `$Using:department`。
 
+### if 判断
+`if` 语句用于逻辑判断是否（ 成立 | 不成立 ），然后执行代码块。
+```Powershell
+If ($freeSpace -le 5GB) {
+   Write-Host "Free disk space is less than 5 GB"
+} ElseIf ($freeSpace -le 10GB) {
+   Write-Host "Free disk space is less than 10 GB"
+} Else {
+   Write-Host "Free disk space is more than 10 GB"
+}
+```
+
+### Switch 语句
+Switch 构造类似于具有多个 ElseIf 部分的 If 语句。`Switch` 提供多个值 1, 2, 3，来匹配 `$choice` 变量，匹配则执行 `{代码块}`。`Default` 在所有都没匹配的情况下进行兜底的选项。
+
+```Powershell
+Switch ($choice) {
+   1 { Write-Host "You selected menu item 1" }
+   2 { Write-Host "You selected menu item 2" }
+   3 { Write-Host "You selected menu item 3" }
+   Default { Write-Host "You did not select a valid option" }
+}
+```
+
+**进阶用法：不仅能精确匹配，还能“模式匹配”:**
+- `-Wildcard`：支持通配符匹配（语法和 -like 运算符一样，比如 * 代表任意字符）。
+- `-Regex`：支持正则表达式匹配。
+
+```Powershell
+Switch -Wildcard ($ip) {
+   "10.*"   { Write-Host "This computer is on the internal network" }
+   "10.1.*" { Write-Host "This computer is in London" }
+   "10.2.*" { Write-Host "This computer is in Vancouver" }
+   Default  { Write-Host "This computer is not on the internal network" }
+}
+```
+`Switch` 不仅能让多分支判断的代码更整洁，还自带通配符/正则匹配、全部命中都会执行（除非加 Break），以及自动遍历数组元素这三大特点，在写菜单交互或批量分类判断时比 `If / ElseIf` 强大得多。
+
+> [!TIP]
+> `Switch` 自带“遍历数组”功能。
+> 如果你传给 Switch 的 $ip 不是单个字符串，而是一个包含多个 IP 的数组（比如 @("10.1.1.5", "192.168.1.10")），你不需要在外面再套一层 ForEach 循环，Switch 会自动把数组里的每个元素拿出来逐一比对，并分别执行对应的分支代码。
+
+### For 语句
+`For` 构造执行一系列类似于 `ForEach` 构造的循环。 但是，在使用 `For` 构造时，必须定义发生的循环数，这在希望操作执行特定次数时很有用。 例如，可以在测试环境中创建特定数量的用户帐户。
+```Powershell
+For($i=1; $i -le 10; $i++) {
+   Write-Host "Creating User $i"
+}
+```
+`For` 构造使用初始状态、条件和操作。 在前面的示例中，初始状态为 `$i=1`。 条件为 `$i -le 10`。 指定的条件为 `true` 时，执行 `{}` 代码块，然后 `$i++` i 自加 1。
+
+### 其它循环
+`Do..While”、“Do..Until”和“While”`。 所有这些循环语句都会处理脚本块，直到满足条件，但它们在操作方式上各有不同。
+
+#### Do..While
+Do..While 构造运行脚本块，直到指定条件不为 true。 此构造保证脚本块至少运行一次。
+```Powershell
+Do {
+   Write-Host "Script block to process"
+} While ($answer -eq "go")
+```
+
+#### Do..Until
+Do..Until 构造运行脚本块，直到指定条件为 true。 此构造保证脚本块至少运行一次。
+```Powershell
+Do {
+   Write-Host "Script block to process"
+} Until ($answer -eq "stop")
+```
+
+#### While
+While 构造运行脚本块，直到指定条件为 false。 虽然它类似于 `Do..While` 构造，但它不能保证脚本块的运行。
+```Powershell
+While ($answer -eq "go") {
+   Write-Host "Script block to process"
+}
+```
+
+### Break 和 Continue
+`Break` 和 `Continue` 是两个可用于修改循环的默认行为的命令。
+- **`Break`:** 结束整个循环；
+```Powershell
+ForEach ($user in $users) {
+   $number++
+   Write-Host "Modify User object $number"
+   If ($number -ge $max) {Break}
+}
+```
+- **`Continue`:** 跳地当前这一次循环，断续下一次循环。
+```Powershell
+ForEach ($user in $users) {
+   If ($user.Name -eq "Administrator") {Continue}
+   Write-Host "Modify user object"
+}
+```
+
+## 导入不同格式的数据
+Powershell 脚本可以从文本文件、CSV 文件、XML 文件和 JavaScript 对象表示法 (JSON) 文件导入数据。
+
+### Get-Content
+用 `Get-Content` 从文本中检索数据存储在数组中，文本中的每一行为数组中的每一个 `Item(数组项)`。
+```Powershell
+$computers = Get-Content C:\Scripts\computers.txt
+```
+
+可以用 `Get-Content` 从多个路径的文本文件中获取数据，用 `-Include（包含）` 和 `-Exclude（不包含）`参数来进行过滤。
+- `-Include`：使用 `-Include` 模式时仅包含指定的条件。
+- `-Exclude`: 使用 `-Exclude` 模式时所有文件都会包含，只有那些符合条件会被排除。
+
+可以使用 `-TotalCount` 和 `-Tail` 参数限制使用 `Get-Content` 检索的数据量。 `-TotalCount` 参数指定应从文件开头检索多少行。 `-Tail` 参数指定从文件末尾检索多少行。 例如：
+```Powershell
+Get-Content C:\Scripts\computers.txt -TotalCount 10
+```
+
+### Import-Csv
+`Import-Csv` 可以将外部程序导出的 csv 文件导入到 `Powershell` 脚本当中进行逻辑处理。导入的 CSV 文件内容每一行为数组中的数组项，**但是第一行除外**，第一行为标题行，用于命名数组每个项的属性。
+```Powershell
+$users = Import-Csv C:\Scripts\Users.csv
+```
+
+**User.csv 示例数据**：
+```csv
+First,Last,UserID,Department
+Amelie,Garner,AGarner,Sales
+Evan,Norman,ENorman,Sales
+Siu,Robben,SRobben,Sales
+```
+- 检索数据:
+```Powershell
+$Users[2].UserID
+```
+> [!NOTE]
+> 检索数据的**下标/序号**从0开始，如上示例输出：**SRobben**
+
+某些程序通过使用逗号以外的分隔符导出数据。 如果数据使用备用分隔符，则可以使用 `-Delimiter` 参数指定哪个字符。
+如果数据文件不包含标题行，则可以使用 -Header 参数为列提供名称。 使用 `-Header` 参数时，文件中的所有行都将成为导入数组中的项。
+
+### Import-Clixml
+
+
+### ConvertFrom-Json
