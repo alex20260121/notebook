@@ -264,12 +264,20 @@ AppLocker 把管控对象分成了 5 类规则集合（可执行文件 .exe、�
 
 ### “受限语言模式”联动
 如果一个 .ps1 脚本不在 AppLocker 白名单里，它不会像 .exe 一样直接被系统弹框杀掉。但 PowerShell 处理 AppLocker 规则的方式非常巧妙——它采用的不是“一刀切死”，而是“能力降级"。
-1. **白名单里的脚本（已授权）** ➔ 以 完全语言模式（FullLanguage） 运行。拥有完整的 PowerShell 能力（随便调用 .NET、COM 对象等）。
+1. **白名单里的脚本（已授权）** ➔ 以 完全语言模式`（FullLanguage）` 运行。拥有完整的 PowerShell 能力（随便调用 .NET、COM 对象等）。
 2. **不在白名单的脚本**，或用户在交互式命令行敲代码 ➔ PowerShell 会自动把当前环境切入 受限语言模式（ConstrainedLanguage Mode）。
 
-在受限语言模式中，几乎所有危险的底层能力都会被禁用，只要系统开着 AppLocker，控制台就会处于 ConstrainedLanguage 模式，恶意代码依然跑不通。
+在受限语言模式中，几乎所有危险的底层能力都会被禁用，只要系统开着 AppLocker，控制台就会处于 `ConstrainedLanguage` 模式，恶意代码依然跑不通。
 
 - 查看当前的语言模式：
 ```Powershell
 $ExecutionContext.SessionState.LanguageMode
 ```
+### 部署与排错的 3 个关键实操点
+1. 必须启动 AppIDSvc 服务：
+  AppLocker 依赖一个名叫 Application Identity（应用程序标识，服务名 AppIDSvc） 的系统服务来校验文件属性。如果这个服务没设为“自动启动”且处于运行状态，你配置的所有 AppLocker 规则都不会生效。
+2. 先用“仅审核（Audit only）”模式，再“强制执行（Enforce）”：
+  AppLocker 允许把规则设为“仅审核”模式——此时不会真的拦截脚本，但会在事件查看器里记账。正式在公司部署前，通常先开几周审核模式，观察日志确认不会误杀业务脚本，再切到强制模式。
+3. 日志看哪里 & PowerShell 管理命令：  
+   - 看日志：打开“事件查看器” ➔ 应用程序和服务日志 ➔ Microsoft ➔ Windows ➔ AppLocker（重点看脚本与 MSI 日志：事件 ID 8005 代表允许，8006 代表审核模式下将被拦截，8007 代表已拦截）。
+   - 用 PowerShell 管 AppLocker：Windows 自带 AppLocker 模块，常用 cmdlet 包括 Get-AppLockerPolicy、Set-AppLockerPolicy、Test-AppLockerPolicy、Get-AppLockerFileInformation 等。
