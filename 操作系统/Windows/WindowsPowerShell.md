@@ -513,3 +513,10 @@ Windows Powershell 不支持直接从 `Json` 文件直接导入，需要先配�
 $users = Get-Content -Raw C:\Scripts\Users.json | ConvertFrom-Json
 ```
 
+**Invoke-RestMethod:**
+可以使用 `Invoke-RestMethod` 直接从 Web 服务查询数据。 `Invoke-RestMethod` 将请求发送到指定的 URL，并从响应中检索数据。 响应中的 JSON 数据会自动转换为对象。 无需使用 `ConvertFrom-Json`。
+```Powershell
+$users = Invoke-RestMethod "https://hr.adatum.com/api/staff"
+```
+> [!TIP]
+> `Invoke-RestMethod` 还能够处理 XML、RSS 源和 ATOM 源。
