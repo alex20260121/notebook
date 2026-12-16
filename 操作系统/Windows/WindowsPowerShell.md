@@ -520,3 +520,80 @@ $users = Invoke-RestMethod "https://hr.adatum.com/api/staff"
 ```
 > [!TIP]
 > `Invoke-RestMethod` 还能够处理 XML、RSS 源和 ATOM 源。
+
+## 接收用户输入
+和所有脚本接受参数的方式一样，Powershell 也提供与用户交互式的接收用户传过来的参数。
+
+### Read-Host
+使用 Read-Host cmdlet 获取用户的输入。然后将用户传过来的值存储在`$answer`变量中，`"How many days"` 是给用户的提示。
+```Powershell
+$answer = Read-Host "How many days"
+```
+
+当使用 Read-Host 显示文本时，总会在文本末尾附加一个冒号 (\:)，果使用 Read-Host 而不显示文本，则不会显示冒号， 可以将 Write-Host 命令与 读取主机 合并，以显示文本并避免追加冒号。
+```Powershell
+Write-Host "How many days? " -NoNewline
+$answer = Read-Host
+```
+
+使用 `-AsSecureString` 参数来屏蔽用户在提示符下输入的内容。 当使用此参数时，用户输入的字符将显示为星号（*），并且响应将收集为 SecureString 对象。 对于设置密码等方案，需要 SecureString 对象，其中数据不应作为明文存储在内存中。
+
+### Get-Credential 
+当运行脚本需要更高权限的时候，可以通过 `Get-Credential` 获取管理员身份的密码来进行账号的切换。变量里存的是 `System.Security.SecureString` 对象，不是明文密码。
+```Powershell
+$cred = Get-Credential
+Set-ADUser -Identity $user -Department "Marketing" -Credential $cred
+```
+
+### Export-Clixml 
+`Export-Clixml` 可以将身份凭据存储到文件以便达到重复使用，存储之前凭据对象是加密码的。
+```Powershell
+$cred | Export-Clixml C:\cred.xml
+```
+> [!NOTE]
+> `Export-Clixml` 存储的身份凭据只能在当前本地计算机内检索和使用。
+
+### SecretManagement
+`SecretManagement` 模块，可用于存储和检索凭据。 此方法更适合存储可在多个用户和计算机之间共享的凭据。 `SecretManagement` 模块中包含的 cmdlet 可以从多个机密保管库访问凭据。
+
+在 PowerShell 库 中可以找到 SecretManagement 模块。 可以通过运行以下命令来安装 SecretManagement 模块：
+```Powershell
+Install-Module Microsoft.PowerShell.SecretManagement
+```
+
+> [!NOTE]
+> 如果使用 `PSResourceGet`（PowerShell 7.4 及更高版本随附），则也可以使用 `Install-PSResource Microsoft.PowerShell.SecretManagement` 安装模块。
+
+还提供 `SecretStore` 模块，可以使用该模块创建用于存储凭据的本地机密保管库。 然而，与使用 `Export-Clixml` 类似，保管库存储在本地计算机上，并在当前用户上下文中。
+
+### Out-GridView 
+`Out-GridView` 主要用于查看数据。 但是，还可以使用 `Out-GridView` 创建简单的菜单选择界面。 当用户在 `Out-GridView` 提供的窗口中进行一个或多个选择时，这些对象的数据要么通过管道进一步传递，要么放入变量中。
+```Powershell
+$Process = Get-Process
+$Selection = $Process | Out-GridView -PassThru
+```
+上示例，获取进程列表后然后管道传递给 `Out-GridView` 弹出窗口可以选择一行或多行存储在`Selection`变量中，之后可以对这个变量进一步处理。
+
+可以使用 `-OutputMode` 参数控制用户选择的数量：
+|Value|Describetion|
+|-----|------------|
+|`None`|这是不会在管道中进一步传递任何对象的默认值。|
+|`Single`|此值允许用户在 `Out-GridView` 窗口中选择零行或一行。|
+|`Multiple`|此值允许用户在 `Out-GridView` 窗口中选择零行、一行或多行。 此值等效于使用 `-PassThru` 参数。|
+
+### 脚本的参数传递
+Powershell 脚本参数可以和 Powershell Cmdlet 一样的方式接受参数，使用 `Param()` 块来存储参数值的变量。
+```Powershell
+Param(
+   [string]$ComputerName ,
+   [int]$EventID
+)
+```
+`Param()` 块中定义的**变量名称=参数名称**，也可以像 `Cmdlet` 一样用 Tab 键补全，使用参数运行脚本的语法为：
+```Powershell
+.\GetEvent.ps1 -ComputerName LON-DC1 -EventID 5772
+```
+> [!NOTE]
+> 默认情况下，参数是位置参数。 如果未指定参数名称，则按顺序将参数值传递给参数。 例如，脚本名称后面的第一个值放在第一个参数变量中。
+> 如果未在脚本中放置 Param() 块，仍然可以使用未命名的参数将数据传递到脚本中。 脚本名称后面提供的值在 $args 数组中的脚本内可用。
+
