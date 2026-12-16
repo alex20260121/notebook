@@ -597,3 +597,100 @@ Param(
 > 默认情况下，参数是位置参数。 如果未指定参数名称，则按顺序将参数值传递给参数。 例如，脚本名称后面的第一个值放在第一个参数变量中。
 > 如果未在脚本中放置 Param() 块，仍然可以使用未命名的参数将数据传递到脚本中。 脚本名称后面提供的值在 $args 数组中的脚本内可用。
 
+#### 设置参数默认值
+可为 `Param()` 块中的参数定义默认值。当必须要这个参数时，即使用户没提供脚本运行时会使用默认值。
+```Powershell
+Param(
+   [string]$ComputerName = "LON-DC1"
+)
+```
+
+#### 要求用户输入
+如果用户没有提供参数值，也可以提示输入。 这可确保在你无法指定逻辑默认值时，用户会为参数提供值。
+```Powershell
+Param(
+   [int]$EventID = Read-Host "Enter event ID"
+)
+```
+
+## 脚本的错误和故障处理
+高效的故障排除使脚本开发更快。 了解错误消息是该故障排除的基础。 对于困难问题，可以使用断点暂停正在运行的脚本并检查变量值。
+
+错误发生时，它们将存储在 `$Error` 数组中。 最近的错误始终在索引零处。往后一步最新的错误消息只需要在最新索引 `+1`。
+
+### 输出脚本调试信息
+初学者写脚本排查问题时，常会把所有提示信息都直接输出（比如直接写字符串或用 `Write-Output`）。但在 PowerShell 中，这会带来一个问题：**管道污染**。
+
+PowerShell 把输出分成了多条互不干扰的**输出流（Output Streams）**：
+* **成功流（Stream 1，对应 `Write-Output` 或直接输出变量）**：这是**唯一**默认传递给下一条管道命令的数据流。如果你在脚本里用 `Write-Output "正在连接..."`，这句提示文字就会混进你的业务数据里，导致后面的 `Export-Csv` 或 `Where-Object` 报错或结果错乱。
+* **其他辅助流（警告、详细、调试、信息、错误）**：专门用来输出提示、状态和排错信息，**不会进入管道**，因此可以在不破坏脚本正常输出结果的前提下帮你定位问题。
+
+### 四种最常用的输出命令与适用场景
+
+通常会重点对比以下几种输出方式：
+
+| 命令 | 所属流 | 默认是否显示 | 典型用途 |
+| :--- | :--- | :--- | :--- |
+| **`Write-Host`** | 信息流 (Stream 6) | **是** | 直接在控制台屏幕上显示文字，支持 `-ForegroundColor` / `-BackgroundColor` 改颜色 |
+| **`Write-Warning`** | 警告流 (Stream 3) | **是** | 提醒用户出现了需要注意的异常情况，但脚本仍可继续运行 |
+| **`Write-Verbose`** | 详细流 (Stream 4) | **否** | 记录脚本执行到哪一步了（面向运维/排错的详细过程日志） |
+| **`Write-Debug`** | 调试流 (Stream 5) | **否** | 输出内部变量值或关键节点状态，在 Windows PowerShell 中开启时会暂停脚本以便单步确认 |
+
+#### 逐个理解它们的细节与控制开关：
+
+1. **`Write-Host`（直接写到屏幕）**
+   * **特点**：专为“给控制台用户看”而设计，能设置前景色和背景色，常用于交互菜单或搭配 `Read-Host` 提示输入。
+   * **局限**：虽然从 PowerShell 5.0 起它可以作为信息流被重定向，但默认总是直接打印在屏幕上，在自动化脚本或无人值守任务中显得杂乱，因此 PowerShell 最佳实践通常建议**用 `Write-Verbose` 替代 `Write-Host` 来写排错/日志信息**。
+
+2. **`Write-Warning`（警告信息）**
+   * **特点**：输出带 `WARNING:` 前缀的黄色提示。它的行为由首选项变量 `$WarningPreference` 控制，默认值是 `Continue`（即**显示警告并继续执行**）。
+   * **适用**：比如“找不到某个可选配置文件，将使用默认配置继续”。
+
+3. **`Write-Verbose`（详细信息，最推荐的排错手段）**
+   * **特点**：由 `$VerbosePreference` 控制，默认值为 `SilentlyContinue`——也就是说**平时正常跑脚本时它完全静默，不会干扰用户**。
+   * **如何打开**：排查故障时，在运行命令或脚本后加上公共参数 **`-Verbose`**，就会临时显示所有 `VERBOSE:` 开头的详细信息。或者在当前会话中设置 `$VerbosePreference = 'Continue'`。
+
+4. **`Write-Debug`（调试信息）**
+   * **特点**：由 `$DebugPreference` 控制，默认同样是 `SilentlyContinue`（不显示）。
+   * **在 Windows PowerShell 中的特殊行为**：当你使用 **`-Debug`** 参数运行脚本/函数时，PowerShell 会把作用域内的 `$DebugPreference` 设为 `Inquire`。这意味着每执行到一行 `Write-Debug`，控制台不仅会显示 `DEBUG:` 消息，还会**暂停脚本并弹出确认提示**（`[Y] Yes [A] Yes to All [H] Halt Command`），让你有机会检查当前状态再决定是否继续往下跑。
+
+### 实战中最容易踩的坑：`[CmdletBinding()]`
+
+很多人在脚本 `.ps1` 里写了 `Write-Verbose "Step 1"`，然后在命令行执行 `.\myscript.ps1 -Verbose` 时却发现提示“找不到名为 Verbose 的参数”或没有任何输出。
+
+原因在于：只有启用了高级函数/脚本特性，PowerShell 才会自动为脚本添加 `-Verbose`、`-Debug`、`-WarningAction` 等**公共参数（Common Parameters）**。
+
+所以你需要在脚本最开头加上 **`[CmdletBinding()]`** 和 **`param()`**：
+
+```powershell
+[CmdletBinding()]
+param(
+    [string]$TargetFolder = "C:\Logs"
+)
+
+Write-Verbose "1. 准备检查目录: $TargetFolder"
+
+if (-not (Test-Path $TargetFolder)) {
+    Write-Warning "目录不存在，将跳过清理。"
+    return
+}
+
+$files = Get-ChildItem -Path $TargetFolder
+Write-Debug "当前获取到的文件数量为: $($files.Count)"
+
+Write-Verbose "2. 开始输出文件对象到管道..."
+Write-Output $files
+```
+
+**运行效果对比：**
+* **平时正常运行**：`.\Clean.ps1`
+  * 只会通过管道输出 `$files`（如果目录不存在则只显示一条黄色警告），界面非常干净。
+* **遇到问题要看执行过程**：`.\Clean.ps1 -Verbose`
+  * 除了正常结果，还会额外显示 `VERBOSE: 1. 准备检查目录...` 等步骤信息，方便定位卡在哪一步。
+* **需要深入看变量值并一步步停下来检查**：`.\Clean.ps1 -Debug`
+  * 会在 `Write-Debug` 处显示文件数量，并询问你是否继续执行。
+
+
+写脚本时**不要用 `Write-Output` 打日志，也尽量少用 `Write-Host` 堆砌调试输出**；学会给脚本加上 `[CmdletBinding()] param()`，然后根据严重程度和需要分别使用 **`Write-Verbose`**（过程跟踪）、**`Write-Debug`**（断点式变量检查）和 **`Write-Warning`**（非致命异常提醒），做到“平时静默干净，排错一键开启”。
+
+### 使用断点
