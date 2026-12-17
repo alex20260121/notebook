@@ -625,7 +625,7 @@ PowerShell 把输出分成了多条互不干扰的**输出流（Output Streams�
 * **成功流（Stream 1，对应 `Write-Output` 或直接输出变量）**：这是**唯一**默认传递给下一条管道命令的数据流。如果你在脚本里用 `Write-Output "正在连接..."`，这句提示文字就会混进你的业务数据里，导致后面的 `Export-Csv` 或 `Where-Object` 报错或结果错乱。
 * **其他辅助流（警告、详细、调试、信息、错误）**：专门用来输出提示、状态和排错信息，**不会进入管道**，因此可以在不破坏脚本正常输出结果的前提下帮你定位问题。
 
-### 四种最常用的输出命令与适用场景
+#### 四种最常用的输出命令与适用场景
 
 通常会重点对比以下几种输出方式：
 
@@ -654,7 +654,7 @@ PowerShell 把输出分成了多条互不干扰的**输出流（Output Streams�
    * **特点**：由 `$DebugPreference` 控制，默认同样是 `SilentlyContinue`（不显示）。
    * **在 Windows PowerShell 中的特殊行为**：当你使用 **`-Debug`** 参数运行脚本/函数时，PowerShell 会把作用域内的 `$DebugPreference` 设为 `Inquire`。这意味着每执行到一行 `Write-Debug`，控制台不仅会显示 `DEBUG:` 消息，还会**暂停脚本并弹出确认提示**（`[Y] Yes [A] Yes to All [H] Halt Command`），让你有机会检查当前状态再决定是否继续往下跑。
 
-### 实战中最容易踩的坑：`[CmdletBinding()]`
+#### 实战中最容易踩的坑
 
 很多人在脚本 `.ps1` 里写了 `Write-Verbose "Step 1"`，然后在命令行执行 `.\myscript.ps1 -Verbose` 时却发现提示“找不到名为 Verbose 的参数”或没有任何输出。
 
@@ -694,3 +694,47 @@ Write-Output $files
 写脚本时**不要用 `Write-Output` 打日志，也尽量少用 `Write-Host` 堆砌调试输出**；学会给脚本加上 `[CmdletBinding()] param()`，然后根据严重程度和需要分别使用 **`Write-Verbose`**（过程跟踪）、**`Write-Debug`**（断点式变量检查）和 **`Write-Warning`**（非致命异常提醒），做到“平时静默干净，排错一键开启”。
 
 ### 使用断点
+断点可暂停脚本并提供交互式提示。 在交互式提示下，可以查询或修改变量值，然后继续执行脚本。 当脚本不按预期运行时，可以使用断点对脚本进行故障排除。
+
+使用 `Set-PSBreakPoint cmdlet `设置断点。 可以基于脚本行、正在使用的特定命令或正在使用的特定变量来设置断点。
+
+#### 行断点
+在脚本的特定行处设置断点：
+```Powershell
+Set-PSBreakPoint -Script "MyScript.ps1" -Line 23
+```
+
+#### 命令断点
+特定命令设置断点：
+```Powershell
+Set-PSBreakPoint -Command "Set-ADUser" -Script "MyScript.ps1"
+```
+
+#### 变量断点
+特定变量设置断点:
+```Powershell
+Set-PSBreakPoint -Variable "computer" -Script "MyScript.ps1" -Mode ReadWrite
+```
+
+> [!NOTE]
+> `-Mode` 变量的参数来确定是要在读取、写入还是同时读取变量值时中断。 有效值为`Read、Write` 和 `ReadWrite`。
+
+### 错误类型
+PowerShell 错误要么 终止 ，要么 非终止。 终止错误会立即停止命令 - PowerShell 无法恢复并继续。 如果出现非终止性错误，脚本或管道将继续运行。 非终止性错误更为常见。
+
+1. 非终止错误（Non-terminating error）—— 大多数 cmdlet 报错都是它。
+  表现：比如用 Get-Content 读一个不存在的文件，屏幕会刷出一堆红字，但不会中断当前命令或脚本，后面排队的任务还会接着往下跑。
+  关键特性：Try...Catch 默认抓不到这种错误
+2. 终止错误（Terminating error）：
+  表现：会直接中断当前语句甚至整个脚本的严重错误（比如语法错误、找不到命令、调用 .NET 方法抛出异常，或手动 throw 抛错）。
+  关键特性：只有终止错误，才能触发 Try...Catch（或 Trap）进行捕获处理。
+
+#### 控制错误操作开关
+PowerShell 提供了两个层级的控制方式：
+1. 全局开关：`$ErrorActionPreference` 变量：
+    - 决定当前会话或当前脚本作用域内所有命令遇到非终止错误时的默认反应，系统默认值是 Continue。
+    - 注意：一般不建议在脚本开头随便把它改成 SilentlyContinue（会把所有意外错误都掩盖掉，极难排错）。通常只在调用没有 `-ErrorAction` 参数的非 PowerShell 命令（例如直接调用 .NET 方法）时，才临时修改它，用完再改回 Continue。
+2. 局部开关：`-ErrorAction` 通用参数：
+    - 几乎所有 PowerShell cmdlet 和高级函数都自带 `-ErrorAction` 参数，只对当前这一条命令生效，并且会覆盖 `$ErrorActionPreference` 的全局设置。
+    - 最佳实践：写脚本时，如果某条具体命令可能报错，优先给它单独加 `-ErrorAction` 参数，而不是去改全局变量。
+
