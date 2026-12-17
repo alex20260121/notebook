@@ -719,22 +719,3 @@ Set-PSBreakPoint -Variable "computer" -Script "MyScript.ps1" -Mode ReadWrite
 > [!NOTE]
 > `-Mode` 变量的参数来确定是要在读取、写入还是同时读取变量值时中断。 有效值为`Read、Write` 和 `ReadWrite`。
 
-### 错误类型
-PowerShell 错误要么 终止 ，要么 非终止。 终止错误会立即停止命令 - PowerShell 无法恢复并继续。 如果出现非终止性错误，脚本或管道将继续运行。 非终止性错误更为常见。
-
-1. 非终止错误（Non-terminating error）—— 大多数 cmdlet 报错都是它。
-  表现：比如用 Get-Content 读一个不存在的文件，屏幕会刷出一堆红字，但不会中断当前命令或脚本，后面排队的任务还会接着往下跑。
-  关键特性：Try...Catch 默认抓不到这种错误
-2. 终止错误（Terminating error）：
-  表现：会直接中断当前语句甚至整个脚本的严重错误（比如语法错误、找不到命令、调用 .NET 方法抛出异常，或手动 throw 抛错）。
-  关键特性：只有终止错误，才能触发 Try...Catch（或 Trap）进行捕获处理。
-
-#### 控制错误操作开关
-PowerShell 提供了两个层级的控制方式：
-1. 全局开关：`$ErrorActionPreference` 变量：
-    - 决定当前会话或当前脚本作用域内所有命令遇到非终止错误时的默认反应，系统默认值是 Continue。
-    - 注意：一般不建议在脚本开头随便把它改成 SilentlyContinue（会把所有意外错误都掩盖掉，极难排错）。通常只在调用没有 `-ErrorAction` 参数的非 PowerShell 命令（例如直接调用 .NET 方法）时，才临时修改它，用完再改回 Continue。
-2. 局部开关：`-ErrorAction` 通用参数：
-    - 几乎所有 PowerShell cmdlet 和高级函数都自带 `-ErrorAction` 参数，只对当前这一条命令生效，并且会覆盖 `$ErrorActionPreference` 的全局设置。
-    - 最佳实践：写脚本时，如果某条具体命令可能报错，优先给它单独加 `-ErrorAction` 参数，而不是去改全局变量。
-
