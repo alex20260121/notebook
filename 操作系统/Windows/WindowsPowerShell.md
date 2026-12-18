@@ -609,7 +609,7 @@ Param(
 如果用户没有提供参数值，也可以提示输入。 这可确保在你无法指定逻辑默认值时，用户会为参数提供值。
 ```Powershell
 Param(
-   [int]$EventID = Read-Host "Enter event ID"
+   [int]$EventID = (Read-Host "Enter event ID")
 )
 ```
 
