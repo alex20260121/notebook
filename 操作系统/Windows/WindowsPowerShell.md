@@ -812,3 +812,54 @@ Return($users)
 . D:\PowershellScript\Other-Funtions.ps1
 ```
 
+## 数组、哈希表
+数组和哈希表可以存储比简单变量更复杂的数据结构，使脚本完成更复杂的任务。
+
+### 定义数组
+数据是一种数据结构，普通的变量只能装一个值，如：`$Computer = LD-1` 而数组是按顺序存储多个值，如放一批服务器名和一组IP地址，或都直接通过命令获取返回的多条结果。
+
+- 在 PowerShell 中，只要用英文逗号 , 把值隔开，它就会自动变成一个数组：
+```Powershell
+$computers = "LON-DC1", "LON-SVR1", "LON-CL1"
+```
+- 创建一个空数组 `@()`:
+  如果你在脚本开头还不知道具体有哪些数据，想先建一个“空盒子”，等后面跑循环时再往里塞数据。
+```Powershell
+$newUsers = @()
+```
+- 可以将只包含一个值的变量强制转换成数组，其后可以在这个数组变量内添加数组项：
+```Powershell
+[array]$computers="LON-DC1"
+```
+- 使用范围运算符`(..)`生成顺序的整数数组：
+```Powershell
+$numbers = 1..10
+```
+
+### 操作数组
+在脚本某处需要引用数据变量中的值，可以访问全部，也可以访问其中某个数组项。若要访问数组中的所有数组项直接使用变量名即可。
+
+- 按索引访问数组项，数组的索引位置从**0**开始：
+```Powershell
+$users[0]
+```
+
+- 向数组添加新项，以下示例将存储在 `$user1` 中的用户帐户添加到 `$users` 数组中：
+```Powershell
+$users = $users + $user1
+```
+
+- 查看数组中可以执行的操作，一般是对 **数组项** 的方法和属性：
+```Powershell
+$files | Get-Member
+```
+
+- 只是查看 **数组对象** 的方法和属性：
+```Powershell
+Get-Member -InputObject $files
+```
+
+> [!WARNING]
+> 这里有一个很重要的区别：`$files | Get-Member` 这里通过管道方式查看可操作的方法和属性是 **数组变量中每个数组项**， `Get-Member -InputObject $files` 这里是查看 **数组变量** 可执行的操作方法和属性。
+
+### 使用数组列表
