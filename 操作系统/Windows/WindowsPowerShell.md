@@ -719,3 +719,96 @@ Set-PSBreakPoint -Variable "computer" -Script "MyScript.ps1" -Mode ReadWrite
 > [!NOTE]
 > `-Mode` 变量的参数来确定是要在读取、写入还是同时读取变量值时中断。 有效值为`Read、Write` 和 `ReadWrite`。
 
+## 处理错误
+在排除脚本故障时如何控制 PowerShell 命令发生错误时的行为，以及如何正确捕获和处理错误。Powershell 有两种错误类型：**终止错误** 和 **非终止错误**。
+
+|错误类型	|英文名称	|行为|
+|-----------|-----------|----|
+|终止错误	|Terminating Error|	当前执行流程停止|
+|非终止错误	|Non-Terminating Error|	报告错误，但继续执行|
+
+### 全局错误处理策略
+`$ErrorActionPreference` 是 PowerShell 内置的全局变量。它决定 PowerShell 遇到非终止错误时应该如何处理。
+```Powershell
+$ErrorActionPreference = 'Stop'
+```
+
+|参数值	|行为|	说明|
+|--------|----|-------|
+|`Continue`	|继续	|默认值，显示错误并继续执行|
+|`SilentlyContinue`|	静默继续|	不显示错误，但记录到 $Error|
+|`Ignore`	|忽略|	不显示错误，也不记录到 $Error|
+|`Inquire`	|询问	|交互式询问用户如何处理|
+|`Stop`	|停止	|将错误转为终止错误|
+|`Break`	|中断	|启动 PowerShell 调试器|
+
+### 单条命令的错误处理策略
+`-ErrorAction` 是 PowerShell 的通用参数（Common Parameter），别名是 -EA。它与 `$ErrorActionPreference` 使用相同的错误处理值，但区别的是：
+- `$ErrorActionPreference`：控制当前作用域内命令的默认错误行为。
+- `-ErrorAction`：只针对指定命令有效，优先级高于 `$ErrorActionPreference`。如果同时设置，会覆盖全局作用域。
+
+```Powershell
+$ErrorActionPreference = 'Continue'
+
+Get-Item "C:\NotExist\File.txt" -ErrorAction Stop
+
+Write-Host "后续代码"
+```
+> [!NOTE]
+> 因为设置了 `-ErrorAction Stop`，即使全局策略是 Continue，这条命令仍会产生终止错误。
+
+## 函数和模块
+函数是可复用的代码，函数解决的是避免在整个脚本中使用重复的代码，函数接收参数的方式和脚本一样使用 `Param()` 块。
+```Powershell
+Function Get-SpecEventLog {
+  param(
+    [String]$LogType,
+    [String]$LogLevel,
+    [int]$Lines
+  )
+  Get-SpecEventLog -LogName $LogType -EntryType $LogLevel -Newest $Lines
+}
+```
+在脚本中调用函数：
+```Powershell
+Get-SpecEventLog -LogType System -LogLevel Error -Lines 10
+```
+
+### 变量范围
+Powershell 变量具有特定的作用域，用于限制它们与其他作用域的交互方式。
+
+|作用域|描述|
+|:------|:----|
+|`Global`|全局变量，在 Powershell 窗口内声明的变量，在 Powershell 窗口都可以使用该变量。|
+|`Script`|脚本内声明的变量，所有脚本内可以使用该变量，但如果和 `Global` 同名，脚本会创建新变量并且脚本声明的变量优先。|
+|`Function`|函数内声明的变量，只会在该函数内生效，如果与 `Global` 和 `Script` 变量同名并且函数内声明的优先。|
+
+> [!NOTE]
+> 应避免不同的作用域范围，使用相同的变量。
+
+- 除了可以查看不同作用域的变量外，还可以修改不同作用域的变量：
+```Powershell
+$script:var = "Modified from function"
+```
+> [!NOTE]
+> 应该避免修改作用域范围外的变量，可以使用函数返回变量。
+
+```Powershell
+Return($users)
+```
+
+### 创建模块
+可以把脚本变成模块在不同脚本之间共享函数，将函数放入模块后，可以像 `Cmdlet` 一样使用，与内置Windows模块一样，模块在需要函数时也会自动加载。
+
+将己有函数的脚本文件重命名为 `.psm1 ` 模块文件。`$$env:PSModulePath` 环境变量可以查看模块加载路径。
+
+> [!WARNING]
+> 不能直接将**模块文件**放置在**模块目录**中，必须创建与该模块文件同名的子文件夹，并将模块文件放入该子文件夹内。
+
+### 导入脚本
+将其它来源的脚本导入到当前脚本，可以获得导入其它来源脚本的功能和函数，也可以在 Powershell 提示符窗口内导入其它来源的脚本，包含函数的脚本文件将函数加载到内存中。一般脚本执行完成后函数会直接从内存中删除，但使用导入的方式，函数会保留在内存中。
+
+```Powershell
+. D:\PowershellScript\Other-Funtions.ps1
+```
+
