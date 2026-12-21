@@ -905,3 +905,108 @@ $computers = [System.Collections.Generic.List[string]]::new()
 $computers.Add("LON-DC1")
 $computers.Add("LON-SRV1")
 ```
+
+### 哈希表
+哈希表与数组的概念类似，都是可以存储多个项，但不同于数组使用索引号检索数据，哈希表使用键值对来存储数据，通过键名来检索值，并且键名是唯一的标符。
+
+- 创建哈希表：
+```Powershell
+$server = @{"LON-DC1" = "192.168.0.10"; "LON-SRV1" = "192.168.0.11"}
+```
+
+- 默认情况下哈希表没有进行排序，使用 `[ordered]` 对哈希表进行排序:
+```Powershell
+$servers = [ordered]@{"LON-DC1" = "192.168.0.10"; "LON-SRV1" = "192.168.0.11"}
+```
+
+- 添加和删除哈希表的项使用 `Add` 和 `Remove` 方法：
+```Powershell
+$servers.Add("LON-SRV2","172.16.0.12")
+$servers.Remove("LON-DC1")
+```
+
+- 使用数组表示法添加或更新值：
+```Powershell
+$servers["LON-SRV3"] = "172.16.0.13"
+```
+> [!TIP]
+> `Add` 和数组表示法不同的是，如果 `Add` 添加时键名己经存在会引发无法更新错误，而数组表示法无论哈希表的键名是否存在，都会添加或更新键值对。
+
+- 同样也可以用这个方法：
+```Powershell
+$servers."LON-SRV2"="172.16.0.100"
+```
+
+## PowerShell 管道
+PowerShell 管道的概念几乎和 Linux 概念一样，区别的是 PowerShell 管道流输出的是对象，对象有它的方法和属性，Powershell 管道用 `|` 分隔，前面一条命令的结果作为管道下一条命令的输入，管道由多个 Powershell 命令链组成。
+
+- 使用 `Get-Member` 查看可以操作的对象成员：
+```Powershell
+Get-Service | Get-Member
+```
+**对象成员组成：**
+- 属性（Properties）：属性存储了对象的数据或状态。
+- 方法（Methods）：方法是对象可以执行的动作或函数。
+- 事件（Events）：当特定情况发生时触发的通知（例如文件被修改、计时器到期），通常在编写高级监控脚本或 GUI 界面时使用。
+
+### 控制管道输出格式
+PowerShell 提供了多种控制管道输出格式的方法。 输出的默认格式取决于输出中存在的对象和定义输出的配置文件。
+
+- Format-Table (别名：ft) —— 表格形式（最常用）: 以表格形式输出，适合属性较少、需要横向对比的数据。
+  - `-AutoSize`: 可根据数据的宽度来调整列的大小和数量;
+  - `-HideTableHeaders`: 输出时会移除表头；
+  - `-Wrap`：超出列宽的文本换行到下一行。
+```Powershell
+# 只显示进程名、ID 和内存占用，并自动调整列宽、允许换行
+Get-Process | Format-Table -Property Name, Id, WorkingSet -AutoSize -Wrap
+```
+- Format-List (别名：fl) —— 列表形式：以“属性名 : 值”的垂直列表形式输出。当对象属性很多，或者表格装不下时非常有用。
+```Powershell
+# 查看某个进程的所有详细属性（使用 * 通配符）
+Get-Process -Name explorer | Format-List -Property *
+```
+- Format-Wide (别名：fw) —— 宽列表（多列）形式：只显示对象的单个属性，并将其平铺在多列中（类似于 CMD 的 dir /w），适合快速浏览大量对象名称。
+  - `-Column`: 显示列数。
+  - `-AutoSize `: 自动调整列的大小和数量，但不能同时和 `-Column` 使用。
+```Powershell
+# 以 4 列形式显示当前目录下的文件/文件夹名
+Get-ChildItem | Format-Wide -Property Name -Column 4
+```
+- Format-Custom (别名：fc) —— 自定义视图：根据预先定义的视图或对象结构以树状形式输出（较少手动直接调用，通常用于展示深层嵌套对象）：
+```Powershell
+Get-Process -Name explorer | Format-Custom -Depth 1
+```
+
+### 管道对象属性的排序和分组
+Powershell 有时会按特定的命令进行排序输出，如：`Get-Process` 和 `Get-Service` 会按字母排序，`Get-EventLog` 会按时间排序，有时需要不按默认的方式排序 `Sort-Object` 可以完成不同的排序操作。
+
+#### Sort-Object
+`Sort-Object` 命令接受一个或多个要排序的属性名称。默认排序方式是升序，如果要反序使用 `-Descending`，如果指定多个属性排序，会从第一个然后每二个以此类推。
+```Powershell
+Get-Process | Sort-Object -Property CPU,ProcessName  -Descending
+```
+- 使用哈希表达式：
+```Powershell
+Get-Process | Sort-Object -Property @{Expression = "Status"; Descending = $true}, @{Expression = "Name"; Descending = $false}
+```
+
+#### 按属性进行分组
+`Format-List`、`Format-Table` 和 `Format-Wide` 格式化输出控制支持一个参数 `-GroupBy` 通过指定对象属性来对对象进行分组显示。
+```Powershell
+Get-NetTCPConnection | Sort-Object -Property OwningProcess,LocalAddress -Descending | Format-Table -GroupBy OwningProcess
+```
+
+### 计量管道对象
+`Measure-Object` 命令可以接受集合中的任何对象。 默认情况下，该命令会对集合中的对象数进行计数，并生成包含计数的测量对象。它仅接受一个 `-Property` 并且该属性必须是数值类型。
+
+- `Sum`: 计算总合；
+- `Minimum`: 最小值;
+- `-Maximum`: 最大值；
+- `-Average`: 平均值；
+- `-StandardDeviation`: 计算指定数值属性的标准偏差;
+- `-AllStats`: 同时计算所有数值统计信息，相当于指定 `-Sum、-Average、-Maximum、-Minimum` 和 `-StandardDeviation`。
+
+以下命令计算文件夹中的文件数，并显示文件大小的最小、最大和平均值：
+```Powershell
+Get-ChildItem -File | Measure -Property Length -Sum -Average -Minimum -Max
+```
