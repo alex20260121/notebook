@@ -896,7 +896,7 @@ Write-Host "删除之后的值：" $computers
 $computers.RemoveAt(1)
 ```
 
-**新版本 Powershell `ArrayList` 己弃用，使用泛型列表`List[]`，使用 `ADD` 方法不需要 `[void]` 取消返回索引号:**
+**新版本 Powershell `ArrayList` 己弃用，改用泛型列表`List[]`，使用 `ADD` 方法时不需要通过 `[void]` 来取消返回索引号:**
 - `[System.Collections.Generic.List[string]]::new()` 用于字符串列表;
 - `[System.Collections.Generic.List[int]]::new()` 整数列表。
 
