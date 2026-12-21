@@ -863,3 +863,45 @@ Get-Member -InputObject $files
 > 这里有一个很重要的区别：`$files | Get-Member` 这里通过管道方式查看可操作的方法和属性是 **数组变量中每个数组项**， `Get-Member -InputObject $files` 这里是查看 **数组变量** 可执行的操作方法和属性。
 
 ### 使用数组列表
+Windows Powershell 默认创建的数组类型是固定大小的数组，如果需要向数组内添加新的数组项时，每次会使用新的数组项重新创建数组对象，比如：
+```Powershell
+$IPAddress = "192.168.122.2", "192.168.122.3"
+$IPAddress = $IPAddress + "10.96.12.33"
+```
+对于小的数组这种性能开销可以忽略，但是遇到有几千个数组项要逐个添加，那对性能是一笔不小的开销。若要解决数组的缺点，可以使用数组列表，数组列表的大小是不固定的，它有添加和删除的方法。
+
+- 创建数组列表：
+```Powershell
+[System.Collections.ArrayList]$computers = "LON-DC1","LON-SVR1","LON-CL1"
+```
+
+- 创建空数组列表，准备后续使用：
+```Powershell
+$computers=New-Object System.Collections.ArrayList
+```
+
+- 使用添加和删除方法操作数组列表：
+```Powershell
+[System.Collections.ArrayList]$computers = "LON-DC1","LON-SVR1","LON-CL1"
+[void]$computers.Add("LON-CH2")
+Write-Host "删除之前的值："$computers
+$computers.Remove("LON-DC1")
+Write-Host "删除之后的值：" $computers
+```
+> [!NOTE]
+> `ADD` 方法会将新添加数组项的索引号作为整数返回并且在控制台输出，通过添加 `[void]` 可以取消返回索引号。
+
+- 根据索引号删除：
+```Powershell
+$computers.RemoveAt(1)
+```
+
+**新版本 Powershell `ArrayList` 己弃用，使用泛型列表`List[]`，使用 `ADD` 方法不需要 `[void]` 取消返回索引号:**
+- `[System.Collections.Generic.List[string]]::new()` 用于字符串列表;
+- `[System.Collections.Generic.List[int]]::new()` 整数列表。
+
+```Powershell
+$computers = [System.Collections.Generic.List[string]]::new()
+$computers.Add("LON-DC1")
+$computers.Add("LON-SRV1")
+```
