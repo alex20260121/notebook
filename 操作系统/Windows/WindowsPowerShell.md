@@ -1169,3 +1169,37 @@ Get-ChildItem -Path C:\Encrypted\ -File | % Encrypt
 > 基本语法限制：只能访问一个属性或调用一个方法，不能用 `-and` 和 `-or` 进行逻辑运算，也不能运行任何其它命令。
 
 #### 高级语法
+高级语法也称脚本块`(ScriptBlock)`语法，它比简化语法提供了更多的灵活性和功能性，`ScriptBlock` 可以访问多个 `Member` 对象成员、一个或多个命令。
+```Powershell
+Get-ChildItem -Path 'D:\Desktop\PSTest\' -File | ForEach-Object -Process { $PSItem.Encrypt() }
+```
+> [!NOTE]
+> `-Process` 参数后面接受的是脚本块`(ScriptBlock)`管道里每传来一个对象，它就执行一次，`$_` 和 `$PSItem`：这两个内置变量完全等价，都代表“当前正在处理的这一个对象”。脚本块里能写任意代码：可以只有一条命令，也可以用分号或换行连续写多条命令、加 if 判断、调用多个方法等。
+
+- **范围运算符重复执行:**
+```Powershell
+1..100|ForEach-Object -Process { Get-Random }
+```
+
+- **开始和结束块：** 
+  - `-Begin { ... }`：在处理第一个对象之前，只运行 1 次。
+  - `-Process { ... }`：每来一个对象，运行 1 次。
+  - `-End { ... }`：在处理完最后一个对象之后，只运行 1 次。
+
+```Powershell
+Get-ChildItem -Path D:\Desktop\PSTest\ -File | ForEach-Object -Begin { "读取文件开始: $(Get-Date)" } -Process {$_.Name} -End {"读取文件结束: $(Get-Date)"}
+```
+
+#### 并行枚举
+`-Parallel` 参数允许同时处理多个管道对象，而不是一次处理一个。 `-Parallel` 参数需要 PowerShell 7.0 或更高版本-它在 Windows PowerShell 5.1 中不可用。
+```Powershell
+1..5 | ForEach-Object -Parallel { "Processing $_" }
+```
+> [!NOTE]
+> 默认情况下， `ForEach-Object -Parallel` 最多同时运行五次迭代。 使用 `-ThrottleLimit` 参数控制并发脚本块的最大数目。
+
+```Powershell
+Get-Content servers.txt | ForEach-Object -Parallel {
+    Test-Connection -ComputerName $_ -Count 1
+} -ThrottleLimit 10
+```
