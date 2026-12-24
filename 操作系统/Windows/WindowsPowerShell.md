@@ -1109,3 +1109,19 @@ Get-WinEvent -LogName Security -MaxEvents 100 |
 Where { $PSItem.Id -eq 4672 -and $PSItem.LevelDisplayName -eq 'Information' }
 ```
 
+### 访问 True 或 False 属性
+筛选器通过比较运算符产生的结果只有 `True` 或 `False` ，如果属性本身就是 `True` 或 `False` 无需显示比较运算，可以直接用布尔值比较：
+```Powershell
+Get-Process | Where-Object -FilterScript { $_.Responding -eq $True }
+```
+
+- 反转逻辑:
+```Powershell
+Get-Process | Where-Object -FilterScript { -not $_.Responding }
+```
+
+- 访问嵌套属性：
+```Powershell
+Get-Process | Where-Object { $PSItem.Name.Length -gt 7 }
+```
+
