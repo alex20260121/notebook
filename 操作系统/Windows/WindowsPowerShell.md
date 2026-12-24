@@ -1125,3 +1125,47 @@ Get-Process | Where-Object -FilterScript { -not $_.Responding }
 Get-Process | Where-Object { $PSItem.Name.Length -gt 7 }
 ```
 
+### 管道枚举对象
+枚举的概念：用一句话概括：对一堆对象（集合）里的每一个对象，一次只拿出一个来执行同样的操作。
+在 PowerShell 里，管道`（|）`传过来的通常不是单个东西，而是一批对象（比如几十个进程、几百个文件）。当你希望针对其中的每一个对象单独做某件事时，这个过程就叫枚举。
+大多数情况下，PowerShell 会“默默”帮你完成枚举，不需要你显式写循环，例如，你想关掉电脑上所有正在运行的记事本进程，可以直接写:
+```Powershell
+Get-Process -Name Notepad | Stop-Process
+# 或者更简单：
+Stop-Process -Name Notepad
+```
+
+虽然很多 `Cmdlet` 自带批处理能力，但以下一些场景还是要显示通过枚举处理：
+1. 没有对应的 cmdlet，必须直接调用对象的方法（Method）;
+2. 需要把当前对象放进更复杂的操作里;比如要针对每个对象同时做好几步操作、打印自定义信息、或者根据条件动态拼参数传给命令。
+3. 负责显式枚举的核心命令：`ForEach-Object`，`PowerShell` 里在管道中做枚举，用的就是 `ForEach-Object`（常见别名：`ForEach` 或 `%`）。它每从管道接到一个对象，就把操作执行一遍，并可以用 `$PSItem`（或简写 `$_`）来指代“当前正在处理的这一个对象”。
+
+#### 基本语法
+基本语法也称「简化语法」，目的是在管道中用尽可能短的写法，对每个对象读取一个属性或调用一个方法。
+
+在 PowerShell 里，对象的属性和方法统称为成员（Member），所以用的是 `-MemberName` 参数，以下三种写法等效：
+
+```Powershell
+# 完整写法
+Get-ChildItem -Path C:\Encrypted\ -File | ForEach-Object -MemberName Encrypt
+
+# 省掉参数名 + 用 ForEach 别名
+Get-ChildItem -Path C:\Encrypted\ -File | ForEach Encrypt
+
+# 最短写法：用 % 别名
+Get-ChildItem -Path C:\Encrypted\ -File | % Encrypt
+```
+
+- 方法需要传参数，用`用 -ArgumentList`:
+```Powershell
+# 完整写法
+"Microsoft.PowerShell.Core" | ForEach-Object -MemberName Split -ArgumentList "."
+
+# 位置简写（省略 -MemberName 和 -ArgumentList）
+"Microsoft.PowerShell.Core" | foreach Split "."
+```
+
+> [!NOTE]
+> 基本语法限制：只能访问一个属性或调用一个方法，不能用 `-and` 和 `-or` 进行逻辑运算，也不能运行任何其它命令。
+
+#### 高级语法
