@@ -1010,3 +1010,102 @@ Get-NetTCPConnection | Sort-Object -Property OwningProcess,LocalAddress -Descend
 ```Powershell
 Get-ChildItem -File | Measure -Property Length -Sum -Average -Minimum -Max
 ```
+
+### 选择管道对象
+`Select-Object` 可以限制管道中命令的输出，支持指定 **头(`-First`)、尾(`-Last`)和跳过(`-Skip`)**来控制输出的数量。
+
+- 选择最小使用虚拟内存(VM)的前10的进程：
+```Powershell
+Get-Process | Sort-Object –Property VM | Select-Object –First 10
+```
+
+- 选择按名字排序，列出最后10个正运行的服务：
+```Powershell
+Get-Service | Sort-Object –Property Name | Select-Object –Last 10
+```
+
+- 选择CPU使用量最少的5个进程，并跳过最少的那个进程：
+```Powershell
+Get-Process | Sort-Object –Property CPU –Descending | Select-Object –First 5 –Skip 1
+```
+
+- 如果传递给 `Select-Object` 的对象集合的某些成员具有重复的名称和值，并且添加了 `-Unique `参数，则 `Select-Object `仅返回其中一个重复的对象。
+```Powershell
+Get-NetTCPConnection -State Established | Sort-Object -Property OwningProcess -Descending | Select-Object -Property OwningProcess -Unique
+```
+
+### 创建和计算属性
+`Select-Object` 可以通过哈希表创建自定义属性和计算属性，每个自定义属性有它的 **标签(Lable)/名称(Name)** 和 **计算属性的表达式 expression**,通过哈希表创建自定义属性时必须遵守以下规范:
+
+- `label、l、name` 或 `n`。 这指定计算属性的标签或名称。
+-  `expression` 或 `e`。 这将指定设置计算属性值的表达式。
+
+1. 查看当前连接状态，并且自定义输出的属性：
+```Powershell
+Get-NetTCPConnection -State Established | Select-Object -Property LocalAddress,@{n="本地端口";e={$PSItem.LocalPort}},@{n="远程地址";e={$PSItem.RemoteAddress}},@{n="远程端口";e={$PSItem.RemotePort}}
+```
+
+2. 计算虚拟内存属性：
+```Powershell
+Get-Process | Sort-Object -Property VirtualMemorySize -Descending | Select-Object -Property ProcessName,@{n="虚拟内存(MiB)";e={$_.VM/1024/1024/1024}}
+```
+
+3. 格式化小数点:
+```Powershell
+Get-Process | Sort-Object -Property VirtualMemorySize -Descending | Select-Object -Property ProcessName,@{n="虚拟内存(MiB)";e={'{0:N2}' -f ($_.VM / 1024 / 1024 /1024)}},@{n="句柄数";e={$PSItem.Handles}},@{n="CPU分片(秒)";e={$PSItem.CPU}} -First 30
+```
+> [!TIP]
+> `{0:N2}` 的含义：把后面第 0 个值格式化为数字（N），保留 2 位小数，并自动加千分位逗号。
+
+### 筛选管道对象
+`Where-Object` 指定各种条件来从管道中筛选出对象。同于使用 `Select-Object` 从集合中选择多个对象，因为它提供了更大的灵活性。借助这种新技术，可以根据几乎任何复杂程度的条件保留或删除对象。
+
+`Where-Object` 通过比较运算符将对象的特定属性与指定的值进行比较。如果比较为 true，则 PowerShell 将保留对象，如果比较为 false，则将其删除。
+
+**比较运算符:**
+|运行符|描述|
+|:----|:----|
+|`-eq`|相等|
+|`-ne`|不相等|
+|`-gt`|大于|
+|`-lt`|小于|
+|`-le`|小于或等于|
+|`-ge`|大于或等于|
+
+> [!TIP]
+> 字符串比较不区别大小写，要区分大小写加上*c*: `-ceq`、`cne`。
+
+`-like` 运算符和 `-eq` 类似，但该运算符支持在字符串比较中使用 **?** 和 "*"(通配符)"。 区别大小写同样使用 `-clike`。
+
+```Powershell
+100 -gt 10
+True
+'hello' -eq 'HELLO'
+True
+'hello' -ceq 'HELLO'
+False
+```
+
+### 基本筛选器语法
+Where-Object 命令及其别名Where具有两种语法形式：基本和高级（分别在 Microsoft 文档中称为 simplified 语法和 scriptblock 语法）。
+
+可以以 `Where` 别名或完整 `Where-Object` 命令开头，紧接跟上要对比的属性，然后跟上一个比较运算符，最后跟上需要比较的值:
+```Powershell
+Get-Service | Where Status –eq Running
+```
+> [!NOTE]
+> 基本语法的限制：
+> 只能对单个比较使用基本语法，不能将基本语法用于复杂表达式。
+
+### 高级筛选器语法
+`Where-Object` 的高级语法（在Microsoft文档中也称为`scriptblock`语法）使用过滤器脚本。 筛选器脚本是一个脚本块，其中包含比较操作，并通过`-FilterScript`参数进行传递。
+```Powershell
+Get-NetTCPConnection | Where-Object -FilterScript { $_.State -eq 'established'}
+```
+
+- 多条件组合支持逻辑运算`-and`和`-or`：
+```Powershell
+Get-WinEvent -LogName Security -MaxEvents 100 |
+Where { $PSItem.Id -eq 4672 -and $PSItem.LevelDisplayName -eq 'Information' }
+```
+
