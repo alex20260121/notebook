@@ -1203,3 +1203,78 @@ Get-Content servers.txt | ForEach-Object -Parallel {
     Test-Connection -ComputerName $_ -Count 1
 } -ThrottleLimit 10
 ```
+- 变量传递到脚本块:
+  并行脚本块在单独的运行空间中运行，无法直接从调用方作用域访问变量。 使用 $using: 范围修饰符传入外部变量：
+```Powershell
+$logPath = "C:\Logs"
+Get-ChildItem $logPath -File | ForEach-Object -Parallel {
+    $path = $using:logPath
+    Move-Item $_.FullName -Destination "$path\Archive\$($_.Name)"
+}
+```
+
+**其它参数:**
+- `-TimeoutSeconds`（超时保护）：防止某个任务卡死导致整条命令无限期挂着。
+- `-AsJob`（放到后台跑）：加上 -AsJob 后，命令会作为 PowerShell 后台作业运行，立刻把命令行还给你。后续可以用熟悉的作业命令查看和取结果：`Get-Job、Receive-Job、Remove-Job`。
+
+### 将管道数据写入到文件
+PowerShell 提供了多种将输出写入文件的方法，`Out-File` 命令可以接受来自管道的输入，并将该数据以文本的方式写入文件。
+
+```Powershell
+Get-Service |
+Sort-Object –Property Status, Name |
+Select-Object –Property DisplayName,Status |
+Out-File –FilePath ServiceList.csv
+```
+
+- `ConvertTo-Csv` 转换为 `csv` 格式：
+  `ConvertTo-Csv` 接收来自上一条命令作为输入，转换之后输出到管道中，最后由 `Out-File` 写入到文件。
+```Powershell
+Get-Service | ConvertTo-Csv | Out-File Services.csv
+```
+
+- `Export-Csv` 转换之后直接写入文件：
+  导出命令，如 `Export-Csv`，将 `ConvertTo` 的功能与诸如 `Out-File` 之类的命令结合在一起。 导出命令通常不会将任何输出放入管道中。 因此，导出命令运行后，屏幕上不会显示任何内容。
+```Powershell
+Get-Service | Export-Csv Services.csv
+```
+
+> [!NOTE]
+> `CSV` 和 `XML` 都支持 `ConvertTo` 和 `Export` 转换/导出，但 `JSON` 和 `HTML` 只支持 `ConvertTo`。
+
+### 控制输出选项
+PowerShell 提供用于控制输出的各种其他选项。如控制滚动输出，将输出数据传递给打印机。
+
+- 控制分页输出：
+```Powershell
+Get-NetTCPConnection | Out-Host -Paging
+```
+
+- 传递给打印机：
+```Powershell
+Get-NetTCPConnection | Out-Printer
+```
+
+### 管道参数绑定
+当两个命令用 `|` 连在一起时，后面的命令到底是怎么“默默接住”前面传过来的数据的。先看示例：
+```Powershell
+Get-ADUser -Filter {Name -eq 'Perry Brill'} | Set-ADUser -City Seattle
+```
+
+仔细看右边的 `Set-ADUser`：
+- 表面上，你只传了 1 个参数：`-City Seattle`（把城市改成西雅图）。
+- 你没告诉它要改哪个用户！ 如果单独运行 `Set-ADUser -City Seattle`，它根本不知道该改谁，你必须显式写 `-Identity PerryBrill`。
+- 但放到管道后面，它却成功改了 Perry Brill 的城市。
+
+原因很简单：实际运行时，`Set-ADUser` 其实收到了 2 个参数：
+- 你肉眼能看到的 `-City Seattle`；
+- PowerShell 在幕后“偷偷”从管道里接过来、塞给它的隐形参数（来自左边 `Get-ADUser` 输出的用户对象）。
+
+把上面那个“幕后塞参数”的过程起个正式名字，就叫管道参数绑定。当你用 | 把命令 A 和命令 B 连在一起时，PowerShell 会拿着命令 A 的输出，自动决定把这份数据塞进命令 B 的哪一个参数里。
+
+PowerShell 一共有两种匹配规则，而且有严格的先后顺序：
+1. 第一种：`ByValue`（按值绑定）—— 永远最先尝试！
+    - 先看“类型”对不对得上。比如左边吐出来一个 AD 用户对象，右边刚好有个参数允许按值接收 AD 用户对象，就直接塞进去，任务完成。
+2. 第二种：ByPropertyName（按属性名绑定）—— 只有 `ByValue` 失败了才用！
+    - 如果类型对不上（`ByValue` 行不通），PowerShell 才会退而求其次，去检查左边对象的属性名，看看有没有跟右边命令的参数名同名的，按名字对号入座。
+
