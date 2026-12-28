@@ -1278,3 +1278,28 @@ PowerShell 一共有两种匹配规则，而且有严格的先后顺序：
 2. 第二种：ByPropertyName（按属性名绑定）—— 只有 `ByValue` 失败了才用！
     - 如果类型对不上（`ByValue` 行不通），PowerShell 才会退而求其次，去检查左边对象的属性名，看看有没有跟右边命令的参数名同名的，按名字对号入座。
 
+#### 属性重命名
+当输出对象的属性与输入对象的的参数没匹配时，需要用到 `Select-Object` 对属性进行重命名。
+
+```Powershell
+Get-ADComputer -Filter * | Test-Connection
+```
+如上示例，没有哪个 `Test-Connection` 参数与 `Get-ADComputer` 的输出属性名称相匹配。查看输出`Get-ADComputer | Get-Member 和Get-HelpTest-Connection`，你会看到你需要将`Get-ADComputer`的`Name`属性与`Test-Connection`的`-ComputerName`参数进行匹配。 可以通过使用`Select-Object`，将`Get-ADComputer`命令的`Name`属性名称更改为`ComputerName`，然后将结果传递给`Test-Connection`。 以下命令有效：
+
+```Powershell
+Get-ADComputer -Filter * | Select-Object @{n='ComputerName';e={$PSItem.Name}} | Test-Connection
+```
+
+#### 括号内命令传递
+还有一种方法将一个命令的结果作为另一个命令参数的的值，可以使用括号来完成。括号括起来的是执行的命令，与数学运算一样，括号内的命令优先执行，然后插入到基它位置作为其它命令接受参数的值。
+
+```Powershell
+Get-ADGroup "London Users" | Add-ADGroupMember -Members (Get-ADUser -Filter {City -eq 'London'})
+```
+
+#### 展开属性值
+`Powershell Cmdlet` 执行之后生成结果的数据类型为对象，对象是数据在内存中抽象的集合，有自己的属性和方法。但如果传递给另一个命令作为参数接收的值要求是纯值，就直接会报错。
+```Powershell
+# 正确写法：使用 -ExpandProperty 展开 Name 属性的值
+Get-Service -ComputerName (Get-ADComputer -Filter * | Select-Object -ExpandProperty Name)
+```
