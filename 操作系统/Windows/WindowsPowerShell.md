@@ -1303,3 +1303,69 @@ Get-ADGroup "London Users" | Add-ADGroupMember -Members (Get-ADUser -Filter {Cit
 # 正确写法：使用 -ExpandProperty 展开 Name 属性的值
 Get-Service -ComputerName (Get-ADComputer -Filter * | Select-Object -ExpandProperty Name)
 ```
+
+# PowerShell "PSProvider" 和 "PSDrive"
+`PowerShell Provider` 把 Windows 里各种长得完全不一样的系统数据（比如注册表、环境变量、数字证书、Active Directory），抽象成 Windows 平台熟悉的文件夹概念。
+- 数据存储`（Data Store）`：存放系统数据的任何地方。
+- 提供程序（`Provider / PSProvider`）：本质上是一个 `.NET` 程序。没有它的话，管硬盘要用一套命令、管注册表要另一套命令、管环境变量又要第三套命令。它负责访问数据存储的统一接口。
+- 驱动器（`PSDrive`）：访问数据存储的具体入口。
+使用 `Get-PSProvider` 和 ` Get-PSDrive` 可以查看相关信息。因为底层统一了概念，你在哪里都能用同一套命令（微软叫 `Provider cmdlets`）:
+
+```Powershell
+# 列出注册表
+Get-ChildItem HKCU:\AppEvents\EventLabels\
+
+# 列出当前系统环境变量
+Get-ChildItem Env
+```
+
+## 系统内置 Get-Provider 字段结构
+|Name|Capabilities|Drives|
+|:---|:-----------|:-----|
+|Registry|ShouldProcess, Transactions|{HKLM, HKCU}|
+|Alias|ShouldProcess|{Alias}|
+|Environment|ShouldProcess|{Env}|
+|FileSystem|Filter, ShouldProcess, Credentials|{C, D, E, F}|
+|Function|ShouldProcess|{Function}|
+|Variable|ShouldProcess|{Variable}|
+|Certificate|ShouldProcess|{Cert}|
+|WSMan|Credentials|{WSMan}|
+
+### 能力 (Capabilities) 字段
+- `ShouldProcess`: 支持 `-WhatIf`（只预演不真执行）和 `-Confirm`（执行前问你“确定吗？”）。
+- `Transactions`: 事务原子性，要么全部成功，要么失败回滚，没有要么一些成功一些失败中间态。
+- `Filter`: 支持过滤芯条件。
+- `Credentials`: 支持以不同的用户执行，切换用户凭据。
+- `Include`: 筛选查询时，按名称只“保留/选中”匹配的项（支持通配符 `*、?`）。
+- `Exclude`: 跟 Include 相反：按名称跳过/过滤掉匹配的项（也支持通配符）。
+- `ExpandWildcards`: 允许在路径里直接写通配符比如 `C:\Users\*\Desktop）`。
+
+在实际写脚本的过程中，如果命令 `-Credential、Include` 之类参数结果报错了，先 `Get-PSProvider` 查看对应的 `Drives` 是否支持这个能力。
+
+## 如何使用帮助
+用 `Get-PSProvider` 只能看到当前已加载的 Provider。很多第三方或系统功能模块自带 Provider，必须加载那个模块后才会冒出来。
+  - 比如：Active Directory 的 Provider 默认不在列表里，只有你执行了 `Import-Module ActiveDirectory`（或者直接跑了一个 AD 命令触发自动加载）之后，它才会出现。
+
+### 查看使用帮助说明
+很多 Provider 自带帮助文档，完整命名规则是 `about_<名字>_Provider`：
+- 按完整名字查:
+```Powershell
+Get-Help about_FileSystem_Provider
+```
+
+- 直接列出所有 Provider 帮助:
+```Powershell
+Get-Help * -Category Provider
+```
+
+- 简写:
+```Powershell
+Get-Help FileSystem
+Get-Help Registry
+``
+
+- 查找所有与 `Provider` 搭配的命令：
+```Powershell
+Get-Command *-Item,*-ItemProperty
+```
+
