@@ -166,13 +166,13 @@ vmstat（Virtual Memory Statistics）可以同时看到进程、内存、Swap、
 
 八、大页内存（HugePages & THP）
 - 透明大页（THP）：
-  - AnonHugePages (0 kB)：用于匿名页的透明大页（2MB 页）。
-  - ShmemHugePages (0 kB) / ShmemPmdMapped (0 kB)：shmem/tmpfs 使用的透明大页总量 / 已按大页粒度映射进用户页表的部分。
-  - FileHugePages (0 kB) / FilePmdMapped (0 kB)：文件页缓存使用的透明大页总量 / 已按大页映射的部分。
+  - AnonHugePages ：用于匿名页的透明大页（2MB 页）。
+  - ShmemHugePages / ShmemPmdMapped ：shmem/tmpfs 使用的透明大页总量 / 已按大页粒度映射进用户页表的部分。
+  - FileHugePages / FilePmdMapped ：文件页缓存使用的透明大页总量 / 已按大页映射的部分。
 - 静态标准大页（HugeTLB）：
   - HugePages_Total / Free / Rsvd / Surp (均为 0)：预留的大页个数（总 / 空闲 / 已预留未分配 / 超额）。
-  - Hugepagesize (2048 kB)：单个大页大小（2 MiB）。
-  - Hugetlb (0 kB)：HugeTLB 实际占用的物理内存总量。
+  - Hugepagesize ：单个大页大小（2 MiB）。
+  - Hugetlb ：HugeTLB 实际占用的物理内存总量。
 
 九、特殊用途、虚拟化与硬件
 |指标	|	含义|
