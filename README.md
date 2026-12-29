@@ -3,11 +3,7 @@
 
 ## 操作系统
 - **[Linux](/操作系统/Linux/)**
-  - [tmux](/操作系统/Linux/tmux.md)
-  - [Oh-My-ZSH终端美化](/操作系统/Linux/ohmyzsh终端美化.md)
-  - [kvm虚拟化平台](/操作系统/Linux/kvm虚拟化.md)
-  - [Linux命令高频用法](/操作系统/Linux/Linux命令高频用法.md)
-  - [磁盘扩容](/操作系统/Linux/磁盘扩容.md)
+  - [系统管理](/操作系统/Linux/SystemMGR.md)
 - **[MacOS](/操作系统/MacOS)**
   - [源码编译安装tmux](/操作系统/MacOS/源码安装tmux.md)
   - [MacOS系统管理](/操作系统/MacOS/MacOS系统管理.md)
