@@ -17,13 +17,32 @@ Swap:             0B          0B          0B
 - `Swap`: （交换分区）：当物理内存紧张时，内核可以将暂时不活跃的内存页换出（`Swap out`）到磁盘上的这部分空间，以防止进程直接被 OOM Killer 杀掉。代价是磁盘 I/O 性能远低于内存，频繁读写 Swap 会导致业务明显卡顿。
 
 **二、列（Column）**
-数据底层均采集自 `/proc/meminfo`:
-|字段|含义|运维关注点/对应 `/proc/meminfo`|
-|:----|:----|:----------|
-|`total`|总计可用的内存大小|`MemTotal / SwapTotal`（已扣除内核预留部分）。|
-|`used`|已使用的内存|`total - free - buff/cache`（近似进程实际占用的不可轻易回收内存）。|
-|`free`|完全空闲、从未被分配的内存|`MemFree / SwapFree`。在运行正常的 Linux 上，这个值通常很小，不代表内存不足。|
-|`buff`|内核用于缓冲和缓存的内存|磁盘块设备的 I/O 缓冲（如文件系统元数据）。|
-|`cache`|内核用于缓冲和缓存的内存|`Page Cache`（文件内容缓存），用来加速文件读写。|
-|`available`|真正可供新应用使用的估算内存|对应 `MemAvailable`。它综合计算了 free 以及可在不触发 Swap 的前提下被安全回收的那部分 `buff/cache`。排查内存是否紧张，核心看这一列！|
+|字段|含义|对应`/proc/meminfo`字段/计算公式|
+|----|----|--------------------------------|
+|`total`|系统可用总内存/swap总内存|`MemTotal / SwapTotal`|
+|`used`|已使用的内存。|新版(4.x)：`total - available`; 旧版(3.x)：`total - free - buff/cache1`; `Swap：total - free`|
+|`free`|完全空闲、未被任何进程或缓存占用的内存。|`MemFree / SwapFree`|
+|`shared`|多个进程共享的内存，主要是 `tmpfs（如 /dev/shm、内存型 /tmp）`和共享内存段所占用的空间|`Shmem`|
+|`buffers`|块设备读写时的临时缓冲（如文件元数据、原始磁盘块）|`Buffers + Cached + SReclaimable`|
+|`cache`|文件页缓存（Page Cache）以及可回收的内核 Slab 缓存|`Buffers + Cached + SReclaimable`|
+|`available`|估算的真正可用内存：即在不触发 Swap 的前提下，新启动应用程序还能直接申请到多少内存|`MemAvailable`|
 
+真正运维过程中不要只看`free`指标，`Linux` 会利用空闲的内存空间来做磁盘缓存（`buff/cache`）加速磁盘的读写，所以运行一段时间的服务器 free 很小非常正常；一旦有新程序需要内存，内核会自动回收可释放的缓存。只有当 available 很低、且 Swap 开始持续上涨时，才说明内存真的吃紧。
+
+#### 常用的分析命令
+- 将 buff/cache 拆分成独立的 buffers 和 cache 两列显示:
+```bash
+free -hw
+```
+- 每隔两秒刷新一次，动态观察变化：
+```bash
+free -h -s 2
+```
+- 在底部增加一行 Total（物理内存 + Swap 的合计）:
+```bash
+free -h -t
+```
+- 按 1000 进制（K、M、G）显示，而不是 1024 进制:
+```bash
+free -h --si
+```
